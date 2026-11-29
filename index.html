@@ -3505,7 +3505,7 @@ function qParse(s){
   const cat=type==="지출"?guessTarget(desc):null;
   return {amt:Math.round(amt),desc,cat,type,date,inst};
 }
-const INST_OPTS=[1,2,3,4,5,6,9,12,18,24,36];
+const INST_OPTS=Array.from({length:24},(_,i)=>i+1);   /* 일시불(1)부터 24개월까지 한 달 단위 */
 $("q-in").addEventListener("input",()=>{
   const p=qParse($("q-in").value);
   const keep={type:Q&&Q.type, inst:Q&&Q.inst, cat:Q&&Q.cat};
@@ -3525,7 +3525,7 @@ $("q-in").addEventListener("input",()=>{
     +'<span class="qd">'+esc(p.desc)+'</span></div>'
     +'<div class="qp2"><span class="tsel"><button data-t="지출" class="'+(type==="지출"?"on":"")+'">지출</button><button data-t="수입" class="'+(type==="수입"?"on":"")+'">수입</button></span>'
     +(type==="지출"?'<select id="q-cat">'+((p.cat||Q.cat)?"":'<option selected value="">항목 선택</option>')+catOptions(Q.cat||p.cat)+'</select>':"")
-    +(type==="지출"?'<select id="q-inst">'+INST_OPTS.map(n=>'<option value="'+n+'"'+(n===inst?" selected":"")+'>'+(n===1?"일시불":n+"개월")+"</option>").join("")+'</select>':"")+'</div>';
+    +(type==="지출"?'<select id="q-inst">'+(INST_OPTS.includes(inst)?INST_OPTS:[...INST_OPTS,inst]).map(n=>'<option value="'+n+'"'+(n===inst?" selected":"")+'>'+(n===1?"일시불":n+"개월")+"</option>").join("")+'</select>':"")+'</div>';
   pv.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{Q.type=b.dataset.t;$("q-in").dispatchEvent(new Event("input"));});
   const qc=pv.querySelector("#q-cat"); if(qc)qc.onchange=()=>{Q.cat=qc.value;};
   const qs=pv.querySelector("#q-inst"); if(qs)qs.onchange=()=>{Q.inst=+qs.value;$("q-in").dispatchEvent(new Event("input"));};
