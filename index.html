@@ -2577,7 +2577,7 @@ let SHEET=null; /* {grid, monthCol, rows:{예산,잔여,소진율,지출금액},
 function monKey(){const d=new Date();return String(d.getFullYear()%100).padStart(2,"0")+"."+String(d.getMonth()+1).padStart(2,"0");}
 function colA1(i){let s="";i++;while(i){s=String.fromCharCode(65+(i-1)%26)+s;i=Math.floor((i-1)/26);}return s;}
 async function loadSheet(){
-  const d=await gfetch("https://sheets.googleapis.com/v4/spreadsheets/"+SHEET_ID+"/values/Details!A1:U90?valueRenderOption=UNFORMATTED_VALUE");
+  const d=await gfetch("https://sheets.googleapis.com/v4/spreadsheets/"+SHEET_ID+"/values/Details!A1:AZ90?valueRenderOption=UNFORMATTED_VALUE");   /* 달 열이 계속 늘어나므로 넉넉히 읽는다 (U열까지만 읽으면 27.04부터 못 찾는다) */
   const g=d.values||[];
   const hdr=g[1]||[];
   const mk=monKey();
@@ -3554,10 +3554,9 @@ async function qSave(){
         insts.push({d,desc:p.desc+" ("+(i+1)+"/"+p.inst+")",amt:i===p.inst-1?p.amt-per*(p.inst-1):per});
       }
     }else insts.push({d:d0,desc:p.desc,amt:p.amt});
-    /* 이번 달 회차만 예산(Details)에 가산 */
-    const nowM=new Date();
-    const dAmt=insts.filter(x=>x.d.getFullYear()===nowM.getFullYear()&&x.d.getMonth()===nowM.getMonth()).reduce((s,x)=>s+x.amt,0);
-    /* 1) 입력로그 append (탭 없으면 생성 후 재시도) */
+    /* 기록은 입력로그에만 한다. Details의 지출 칸은 26.11부터 입력로그를 달·항목별로 합산하는 함수(SUMIFS)라서,
+       할부 회차도 각자 그 달에 저절로 잡힌다. 예전처럼 칸에 직접 더하면 두 번 잡히므로 Details에는 쓰지 않는다. */
+    /* 입력로그 append (탭 없으면 생성 후 재시도) */
     const row=insts.map(x=>[fmt(x.d),x.desc,x.amt,p.cat||"",p.type]);
     const appendURL="https://sheets.googleapis.com/v4/spreadsheets/"+SHEET_ID+"/values/"+encodeURIComponent("입력로그!A:E")+":append?valueInputOption=USER_ENTERED";
     try{
@@ -3568,24 +3567,6 @@ async function qSave(){
           body:JSON.stringify({requests:[{addSheet:{properties:{title:"입력로그"}}}]})});
         await gfetch(appendURL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({values:[["날짜","내용","금액","카테고리","구분"],...row]})});
       }else throw e;
-    }
-    /* 2) 지출이면 이번 달 회차분만 Details 카테고리 셀 가산 */
-    if(p.type==="지출"&&dAmt!==0){
-      if(!SHEET)await loadSheet();
-      const r=SHEET.targetRows[p.cat];
-      if(r!==undefined){
-        const a1="Details!"+colA1(SHEET.mc)+(r+1);
-        /* 수식이면 "+금액"을 이어붙여 내역 보존, 숫자면 합산, 비었으면 새로 */
-        const cur=await gfetch("https://sheets.googleapis.com/v4/spreadsheets/"+SHEET_ID+"/values/"+encodeURIComponent(a1)+"?valueRenderOption=FORMULA");
-        const raw=cur.values&&cur.values[0]?cur.values[0][0]:"";
-        let nv;
-        if(typeof raw==="string"&&raw.trim().startsWith("="))nv=raw+(dAmt<0?"":"+")+dAmt;
-        else if(typeof raw==="number")nv=raw+dAmt;
-        else if(raw!==""&&!isNaN(+raw))nv=(+raw)+dAmt;
-        else nv=dAmt;
-        await gfetch("https://sheets.googleapis.com/v4/spreadsheets/"+SHEET_ID+"/values/"+encodeURIComponent(a1)+"?valueInputOption=USER_ENTERED",
-          {method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({values:[[nv]]})});
-      }
     }
     toast(p.inst>1?("할부 "+p.inst+"회차 기록 완료 · 총 "+p.amt.toLocaleString()+"원"):((p.type==="지출"?"지출":"수입")+" "+p.amt.toLocaleString()+"원 기록됨"));
     $("q-in").value=""; $("q-prev").classList.add("hidden"); Q={amt:null}; qpopClose();
