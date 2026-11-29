@@ -3544,13 +3544,12 @@ async function qSave(){
   try{
     const d0=p.date||new Date();
     const fmt=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-    /* 회차 전개 (단건이면 1개) — 말일 보정 + 마지막 회차 잔차 보정 */
+    /* 회차 전개 (단건이면 1개) — 첫 회차만 결제한 날짜, 2회차부터는 그 달 1일로 적는다(사용자 요청). 마지막 회차에 잔차 보정 */
     const insts=[];
     if(p.inst>1){
       const per=Math.round(p.amt/p.inst);
       for(let i=0;i<p.inst;i++){
-        let d=new Date(d0.getFullYear(),d0.getMonth()+i,d0.getDate());
-        if(d.getMonth()!==((d0.getMonth()+i)%12))d=new Date(d0.getFullYear(),d0.getMonth()+i+1,0);
+        const d=i===0?d0:new Date(d0.getFullYear(),d0.getMonth()+i,1);
         insts.push({d,desc:p.desc+" ("+(i+1)+"/"+p.inst+")",amt:i===p.inst-1?p.amt-per*(p.inst-1):per});
       }
     }else insts.push({d:d0,desc:p.desc,amt:p.amt});
