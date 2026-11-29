@@ -206,11 +206,13 @@ body:not(.is-master) .td-foot{display:none;}
 .qp1 .amt{font-size:var(--fs-17); font-weight:800; letter-spacing:-.02em;}
 .qp1 .qdate{flex-shrink:0; font-size:var(--fs-11); font-weight:700; color:var(--tint); background:var(--soft); border-radius:999px; padding:2px 8px;}
 .qp1 .qd{flex:1; min-width:0; color:var(--sub); font-size:var(--fs-13); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-.qp2{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+.qp2{display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px;}   /* 첫 줄: 지출·수입·환불, 둘째 줄: 항목과 할부 (버튼이 셋이라 한 줄에 다 넣으면 폰에서 밀린다) */
+.qp2 .tsel{grid-column:1/-1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr));}
+.qp2 #q-cat{width:100%; min-width:0;} .qp2 #q-cat:last-child{grid-column:1/-1;}
 .tsel{display:inline-flex; gap:2px; padding:2px; border-radius:var(--r-8); background:var(--fill2);}
 .tsel button{height:28px; padding:0 var(--sp-3); border-radius:6px; color:var(--sub); font-size:var(--fs-12); font-weight:700; transition:background var(--fast) var(--ease), color var(--fast) var(--ease);}
 .tsel button.on{background:var(--card); color:var(--ink); box-shadow:0 1px 2px rgba(23,23,26,.14);}
-.tsel button[data-t="수입"].on{color:var(--tint);}
+.tsel button[data-t="수입"].on,.tsel button[data-t="환불"].on{color:var(--tint);}
 .qprev select,.hsel,.modal select{appearance:none; -webkit-appearance:none; height:30px; padding:0 28px 0 var(--sp-3); border:0; border-radius:var(--r-8); color:var(--ink); font-size:var(--fs-12); font-weight:700; cursor:pointer;
   background:var(--fill2) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='14' viewBox='0 0 10 14' fill='none' stroke='%2377777e' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M2 5.2 5 2l3 3.2M2 8.8 5 12l3-3.2'/></svg>") no-repeat right 9px center;}
 
@@ -923,7 +925,7 @@ header.loading::after{content:""; position:fixed; z-index:70; left:0; top:0; hei
   <div class="qp-h">지출 기록</div>
   <div class="qadd"><input id="q-in" type="text" placeholder="카페 4500" autocomplete="off"><button class="qbtn" id="q-save" disabled>기록</button></div>
   <div class="qprev hidden" id="q-prev"></div>
-  <p class="qp-tip">내용과 금액을 적으면 분류를 골라 줍니다. 할부는 "노트북 120만 6개월"처럼 적습니다.</p>
+  <p class="qp-tip">내용과 금액을 적으면 분류를 골라 줍니다. 할부는 "노트북 120만 6개월", 환불은 "옷 환불 13700"처럼 적습니다.</p>
 </div>
 
 <div id="toast"></div>
@@ -3494,7 +3496,7 @@ function qParse(s){
   let inst=1;
   const im=s.match(/(\d{1,2})\s*(?:개월|회\s*할부|할부)/);
   if(im){ const n=+im[1]; if(n>=2&&n<=36){ inst=n; s=(s.slice(0,im.index)+s.slice(im.index+im[0].length)).trim(); } }
-  let type=/수입/.test(s)?"수입":"지출";
+  let type=/수입/.test(s)?"수입":(/환불/.test(s)?"환불":"지출");   /* 환불: 지출 항목에서 그만큼 빼는 기록 (설명의 "환불"은 지우지 않는다) */
   s=s.replace(/수입|지출/g,"").trim();
   const ms=[...s.matchAll(/(-?\d[\d,]*(?:\.\d+)?)\s*(만)?\s*원?/g)];
   if(!ms.length)return null;
@@ -3502,7 +3504,7 @@ function qParse(s){
   let amt=parseFloat(m[1].replace(/,/g,""));
   if(m[2])amt*=10000;
   const desc=(s.slice(0,m.index)+s.slice(m.index+m[0].length)).replace(/\s+/g," ").trim()||"기타";
-  const cat=type==="지출"?guessTarget(desc):null;
+  const cat=type!=="수입"?guessTarget(desc):null;
   return {amt:Math.round(amt),desc,cat,type,date,inst};
 }
 const INST_OPTS=Array.from({length:24},(_,i)=>i+1);   /* 일시불(1)부터 24개월까지 한 달 단위 */
@@ -3517,14 +3519,14 @@ $("q-in").addEventListener("input",()=>{
   const pv=$("q-prev");
   if(!p){pv.classList.add("hidden");return;}
   pv.classList.remove("hidden");
-  const type=Q.type||p.type;
-  const inst=p.inst>1?p.inst:(Q.inst||1);   /* 텍스트 문법 우선, 없으면 셀렉트 */
-  pv.innerHTML='<div class="qp1"><span class="amt">'+p.amt.toLocaleString()+'원</span>'
+  const type=Q.type||p.type, refund=type==="환불";
+  const inst=refund?1:(p.inst>1?p.inst:(Q.inst||1));   /* 텍스트 문법 우선, 없으면 셀렉트. 환불은 한 번에 */
+  pv.innerHTML='<div class="qp1"><span class="amt">'+(refund?-Math.abs(p.amt):p.amt).toLocaleString()+'원</span>'
     +(p.date?'<span class="qdate">'+(p.date.getMonth()+1)+"/"+p.date.getDate()+'</span>':"")
     +(inst>1?'<span class="qdate">'+inst+'회 · 회당 '+Math.round(p.amt/inst).toLocaleString()+'원</span>':"")
     +'<span class="qd">'+esc(p.desc)+'</span></div>'
-    +'<div class="qp2"><span class="tsel"><button data-t="지출" class="'+(type==="지출"?"on":"")+'">지출</button><button data-t="수입" class="'+(type==="수입"?"on":"")+'">수입</button></span>'
-    +(type==="지출"?'<select id="q-cat">'+((p.cat||Q.cat)?"":'<option selected value="">항목 선택</option>')+catOptions(Q.cat||p.cat)+'</select>':"")
+    +'<div class="qp2"><span class="tsel"><button data-t="지출" class="'+(type==="지출"?"on":"")+'">지출</button><button data-t="수입" class="'+(type==="수입"?"on":"")+'">수입</button><button data-t="환불" class="'+(refund?"on":"")+'">환불</button></span>'
+    +(type!=="수입"?'<select id="q-cat">'+((p.cat||Q.cat)?"":'<option selected value="">항목 선택</option>')+catOptions(Q.cat||p.cat)+'</select>':"")
     +(type==="지출"?'<select id="q-inst">'+(INST_OPTS.includes(inst)?INST_OPTS:[...INST_OPTS,inst]).map(n=>'<option value="'+n+'"'+(n===inst?" selected":"")+'>'+(n===1?"일시불":n+"개월")+"</option>").join("")+'</select>':"")+'</div>';
   pv.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{Q.type=b.dataset.t;$("q-in").dispatchEvent(new Event("input"));});
   const qc=pv.querySelector("#q-cat"); if(qc)qc.onchange=()=>{Q.cat=qc.value;};
@@ -3536,9 +3538,11 @@ async function qSave(){
   const p=qParse($("q-in").value); if(!p)return;
   if(Math.abs(p.amt)>=10000000&&!await ask(p.amt.toLocaleString()+"원 — 금액이 맞나요?",{title:"금액 확인",ok:"맞아요"}))return;
   if(Q.type)p.type=Q.type;
-  if(p.inst<=1&&Q.inst>1)p.inst=Q.inst;
+  const refund=p.type==="환불";
+  if(refund){ p.amt=-Math.abs(p.amt); p.inst=1; if(!/환불|조정|정산/.test(p.desc))p.desc+=" 환불"; }
+  else if(p.inst<=1&&Q.inst>1)p.inst=Q.inst;
   const sel=$("q-cat"); if(sel&&sel.value)p.cat=sel.value;
-  if(p.type==="지출"&&!p.cat){toast("항목을 골라주세요");return;}
+  if(p.type!=="수입"&&!p.cat){toast("항목을 골라주세요");return;}
   if(!gtoken()){toast("구글 데이터 연결이 필요해요");return;}
   $("q-save").disabled=true;
   try{
@@ -3556,7 +3560,7 @@ async function qSave(){
     /* 기록은 입력로그에만 한다. Details의 지출 칸은 26.11부터 입력로그를 달·항목별로 합산하는 함수(SUMIFS)라서,
        할부 회차도 각자 그 달에 저절로 잡힌다. 예전처럼 칸에 직접 더하면 두 번 잡히므로 Details에는 쓰지 않는다. */
     /* 입력로그 append (탭 없으면 생성 후 재시도) */
-    const row=insts.map(x=>[fmt(x.d),x.desc,x.amt,p.cat||"",p.type]);
+    const row=insts.map(x=>[fmt(x.d),x.desc,x.amt,p.cat||"",refund?"지출":p.type]);   /* 환불은 음수 지출로 적어야 Details 함수가 그 항목에서 뺀다 */
     const appendURL="https://sheets.googleapis.com/v4/spreadsheets/"+SHEET_ID+"/values/"+encodeURIComponent("입력로그!A:E")+":append?valueInputOption=USER_ENTERED";
     try{
       await gfetch(appendURL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({values:row})});
@@ -3567,7 +3571,7 @@ async function qSave(){
         await gfetch(appendURL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({values:[["날짜","내용","금액","카테고리","구분"],...row]})});
       }else throw e;
     }
-    toast(p.inst>1?("할부 "+p.inst+"회차 기록 완료 · 총 "+p.amt.toLocaleString()+"원"):((p.type==="지출"?"지출":"수입")+" "+p.amt.toLocaleString()+"원 기록됨"));
+    toast(p.inst>1?("할부 "+p.inst+"회차 기록 완료 · 총 "+p.amt.toLocaleString()+"원"):(refund?("환불 "+Math.abs(p.amt).toLocaleString()+"원 기록됨"):((p.type==="지출"?"지출":"수입")+" "+p.amt.toLocaleString()+"원 기록됨")));
     $("q-in").value=""; $("q-prev").classList.add("hidden"); Q={amt:null}; qpopClose();
     dashLoaded=0; loadSheet().catch(()=>{});
   }catch(e){ toast("저장 실패: "+e.message); }
