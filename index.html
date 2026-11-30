@@ -1433,14 +1433,19 @@ function render(){ try{ if(typeof wgDocs==="function")wgDocs(); if(typeof wgDocs
     if(curFolder==="root"&&pid!=="root"&&!getFolder(pid))return true;
     return false;
   };
+  /* 지금 폴더와 그 아래 폴더들 — 상위 폴더에서는 하위 폴더에 든 문서까지 한 표에 보여 준다 (왼쪽 목록의 문서 수와 같게) */
+  const under=new Set();
+  if(curF){ const allF=[...Object.entries(DATA.pub.folders),...Object.entries(DATA.priv.folders)];
+    (function walk(id,g){ if(under.has(id)||g>50)return; under.add(id); allF.forEach(([fid,f])=>{ if(f.parent===id)walk(fid,g+1); }); })(curFolder,0); }
+  const openTo=d=>IS_MASTER||(!d.locked&&!(d.folder&&d.folder!=="root"&&isPrivFolder(d.folder)));   /* 멤버에게는 잠기지 않은 문서만 */
   if(q){
     folders=folders.filter(f=>f.name.toLowerCase().includes(q));
     docs=docs.filter(d=>d.name.toLowerCase().includes(q)||(d.tags||"").toLowerCase().includes(q)
       ||(CIDX&&(CIDX[d.id]||"").includes(q)));
   }else{
     folders=folders.filter(inCur);
-    /* 전체: 마스터는 모든 문서, 멤버는 잠기지 않은 문서와 최상위 문서만 */
-    docs=allMode?docs.filter(d=>IS_MASTER||inCur(d)||(!d.locked&&!(d.folder&&d.folder!=="root"&&isPrivFolder(d.folder)))):docs.filter(inCur);
+    /* 전체: 마스터는 모든 문서, 멤버는 잠기지 않은 문서와 최상위 문서만. 폴더: 그 폴더와 하위 폴더의 문서 */
+    docs=allMode?docs.filter(d=>inCur(d)||openTo(d)):docs.filter(d=>inCur(d)||(under.has(d.folder||"root")&&openTo(d)));
   }
   const cmp={recent:(a,b)=>((b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0)),
              name:(a,b)=>a.name.localeCompare(b.name,"ko"),
@@ -1459,8 +1464,9 @@ function render(){ try{ if(typeof wgDocs==="function")wgDocs(); if(typeof wgDocs
     const inSub=d=>ids.includes(d.folder||"root")&&!d.trashed;
     return Object.values(DATA.pub.docs).filter(inSub).length+Object.values(DATA.priv.docs).filter(inSub).length; };
   const fMeta=f=>f.locked?"비공개 · 잠김":"문서 "+subCnt(f)+"개"+(f.scope==="priv"?" · 나만 보기":"");
-  const showLoc=!!q||allMode;
-  const locOf=d=>{ const f=d.folder&&d.folder!=="root"?getFolder(d.folder):null; return f?flagify(esc(f.name)):"—"; };
+  const here=!q&&curF?curFolder:null;   /* 폴더 안에서는 그 폴더에 바로 든 문서의 위치를 비워 두고, 하위 폴더 문서만 폴더 이름을 적는다 */
+  const showLoc=!!q||allMode||docs.some(d=>(d.folder||"root")!==curFolder);
+  const locOf=d=>{ const f=d.folder&&d.folder!=="root"&&d.folder!==here?getFolder(d.folder):null; return f?flagify(esc(f.name)):"—"; };
   const kebab=(attr,id,label)=>IS_MASTER?'<button class="kebab" '+attr+'="'+id+'" aria-label="'+label+'">⋯</button>':'<span class="h-k"></span>';
   const fRow=(f,i)=>'<div class="drw'+(f.locked?" locked":"")+'" data-f="'+f.id+'"'+(f.locked?' data-locked="1"':"")+'>'
     +'<span class="dic '+(f.scope==="priv"?"pv":"c"+(i%4+1))+'">'+(f.scope==="priv"?IC_FOLDL:IC_FOLD)+'</span>'
