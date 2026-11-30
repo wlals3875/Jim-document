@@ -1174,7 +1174,7 @@ auth.onAuthStateChanged(u=>{
     enterApp(u,null);
   }else{
     ME=null; IS_MASTER=false;
-    $("gate").classList.remove("hidden"); $("app").classList.add("hidden"); $("viewer").classList.add("hidden"); disarmTop();
+    $("gate").classList.remove("hidden"); $("app").classList.add("hidden"); $("viewer").classList.add("hidden"); hubDocOff(); disarmTop();
     const dn=$("denied"); if(dn)dn.remove();
     $("gate").classList.remove("denied-on");
     if(SIGNING)return;   /* 토큰 로그인이 끝나면 사용자와 함께 다시 호출됨 */
@@ -1956,7 +1956,35 @@ function fileCard(d){
 const V_BASE='<style>html{background:#f4f3ef}body{margin:0;color:#17171a;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Pretendard Variable",Pretendard,system-ui,sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all}</style>';   /* 뷰어 iframe 안 기본 문서: 허브와 같은 폰트·색 */
 const V_SANDBOX="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-modals";
 const V_SCROLL='<style>html{color-scheme:light}::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:#f4f3ef}::-webkit-scrollbar-thumb{background:#cfcec8;border-radius:999px;border:2px solid #f4f3ef;background-clip:padding-box}::-webkit-scrollbar-thumb:hover{background:#b4b3ad;background-clip:padding-box}</style>';
+/* ================= 문서 공유 저장소 (HubDoc) =================
+   뷰어에 띄운 HTML 문서가 window.parent.HubDoc 으로 쓰는 창구 — 좋아요·체크·투표처럼 멤버끼리 같이 봐야 하는 값을 문서마다 둔다.
+   값은 hub/docdata/<문서ID> 아래에 저장되고, 같은 문서를 다시 올려(교체)도 그대로 남는다.
+   · HubDoc.me()          → {uid,name,photo} 또는 null(로그인 전)
+   · HubDoc.on(cb,onErr)  → 지금 열린 문서의 값을 구독. cb(값|null)가 처음 한 번, 그리고 바뀔 때마다 불린다. 해제 함수를 돌려준다
+   · HubDoc.set(path,val) → 값 안의 path 에 쓰기 (val 이 null 이면 지움). Promise
+   다른 문서를 열거나 뷰어를 닫으면 구독은 저절로 풀린다. 공개 게시 페이지(?p=)에는 로그인이 없어 쓸 수 없다 — 문서 쪽에서 기기 저장으로 대신한다 */
+const hubDocSubs=[];
+function hubDocOff(){ hubDocSubs.splice(0).forEach(([r,h])=>{ try{r.off("value",h);}catch(e){} }); }
+function hubDocRef(){ return (ME&&curDoc&&!$("viewer").classList.contains("hidden"))?db.ref("hub/docdata/"+curDoc):null; }
+window.HubDoc={
+  v:1,
+  me:()=>ME?{uid:ME.uid,name:ME.displayName||(ME.email||"").split("@")[0],photo:ME.photoURL||""}:null,
+  on(cb,onErr){
+    const r=hubDocRef(), fail=e=>{ try{onErr&&onErr(e);}catch(_){} };
+    if(!r){ fail(new Error("unavailable")); return ()=>{}; }
+    const h=r.on("value",s=>{ try{cb(s.val());}catch(e){} },fail);
+    hubDocSubs.push([r,h]);
+    return ()=>{ try{r.off("value",h);}catch(e){} };
+  },
+  set(path,val){
+    const r=hubDocRef();
+    if(!r)return Promise.reject(new Error("unavailable"));
+    if(!/^[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*$/.test(String(path)))return Promise.reject(new Error("bad path"));
+    return r.child(String(path)).set(val===undefined?null:val);
+  }
+};
 function renderDoc(d,content){
+  hubDocOff();   /* 이전 문서가 걸어 둔 공유 저장소 구독 해제 */
   const fr=$("v-frame"), dl=$("v-dl");
   const isFile=d.type==="file";
   dl.classList.toggle("hidden",!(isFile||IS_MASTER));   /* 파일은 누구나(예전 그대로), HTML·텍스트 원본은 마스터만 */
@@ -2007,6 +2035,7 @@ async function openDoc(did,scope){
     }
   };
   const content=(await db.ref(`hub/${scope}/contents/${did}`).get()).val()||"";
+  if(curDoc!==did)return;   /* 불러오는 사이 다른 문서를 열었으면 그리지 않는다 (공유 저장소가 엉뚱한 문서에 붙지 않게) */
   renderDoc(d,content);
   /* 조회수 (세션당 1회) + 방문 로그 */
   if(!viewedThisSession[did]&&!IS_MASTER){
@@ -2019,7 +2048,7 @@ async function openDoc(did,scope){
   $("v-meta").textContent=`${fmtDate(d.updatedAt||d.createdAt)} · 조회 ${(VIEWS[did]||0)+1}`;
   loadComments(did);
 }
-$("v-back").onclick=()=>{ const vw=$("viewer"); vw.classList.add("hidden"); vw.classList.remove("vfull"); if(cOff)cOff(); disarmTop(); };
+$("v-back").onclick=()=>{ const vw=$("viewer"); vw.classList.add("hidden"); vw.classList.remove("vfull"); if(cOff)cOff(); hubDocOff(); disarmTop(); };
 document.querySelector("#viewer .v-bar").addEventListener("click",e=>{ if(!e.target.closest("button,a"))frameTop($("v-frame")); });   /* 윗줄을 누르면 문서 맨 위로 */
 $("v-full").onclick=()=>{
   const vw=$("viewer"), el=$("v-frame");
@@ -2146,22 +2175,24 @@ function openTrash(){
         up[`hub/${sc}/docs/${did}`]=null; up[`hub/${sc}/contents/${did}`]=null;
         up[`hub/${sc}/versions/${did}`]=null; up[`hub/comments/${did}`]=null;
         up[`hub/views/${did}`]=null; up[`hub/publish/${did}`]=null;
-        await db.ref().update(up); toast("영구 삭제됨"); computeStorageSoon(); b.remove(); openTrash();
+        await db.ref().update(up); db.ref("hub/docdata/"+did).remove().catch(()=>{});   /* 문서 공유 저장소도 함께 (따로 지워서, 실패해도 삭제는 끝난다) */
+        toast("영구 삭제됨"); computeStorageSoon(); b.remove(); openTrash();
       });
     });
 }
 /* 30일 자동 정리 (마스터 접속 시) */
 function purgeOldTrash(){
   if(!IS_MASTER)return;
-  const cut=Date.now()-30*86400000, up={};
+  const cut=Date.now()-30*86400000, up={}, gone=[];
   trashedList().forEach(d=>{
     if((d.trashedAt||0)<cut){
       up[`hub/${d.scope}/docs/${d.id}`]=null; up[`hub/${d.scope}/contents/${d.id}`]=null;
       up[`hub/${d.scope}/versions/${d.id}`]=null; up[`hub/comments/${d.id}`]=null;
       up[`hub/views/${d.id}`]=null; up[`hub/publish/${d.id}`]=null;
+      gone.push(d.id);
     }
   });
-  if(Object.keys(up).length)db.ref().update(up).catch(()=>{});
+  if(gone.length)db.ref().update(up).then(()=>gone.forEach(id=>db.ref("hub/docdata/"+id).remove().catch(()=>{}))).catch(()=>{});
 }
 setTimeout(purgeOldTrash, 4000);
 const MCOLORS=["#5046e5","#00d2be","#ff9ec7","#e6c592","#7aa7ff","#a78bfa","#c9ced4"];   /* 예전 색은 이미 지정된 멤버가 있어 그대로 둔다 */
@@ -2252,7 +2283,7 @@ function computeStorageSoon(){ clearTimeout(storTimer); storTimer=setTimeout(com
 async function computeStorage(){
   if(!IS_MASTER)return;
   try{
-    const paths=["hub/pub/contents","hub/priv/contents","hub/pub/versions","hub/priv/versions","hub/pub/docs","hub/priv/docs","hub/comments","hub/visits","fukuoka"];
+    const paths=["hub/pub/contents","hub/priv/contents","hub/pub/versions","hub/priv/versions","hub/pub/docs","hub/priv/docs","hub/comments","hub/docdata","hub/visits","fukuoka"];
     let bytes=0, fails=0;
     for(const p of paths){
       try{
