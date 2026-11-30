@@ -669,6 +669,7 @@ header.loading::after{content:""; position:fixed; z-index:70; left:0; top:0; hei
 #viewer.vfull .v-bar,#viewer.vfull .v-side{display:none;}
 .v-side.closed #c-wrap{display:none;} .v-side.closed #c-toggle .arr{transform:rotate(-90deg);}
 .modal.wide{max-width:760px; height:min(780px,86vh);}
+.modal-bg.top{z-index:600;}   /* 게시 페이지(문서 틀 z-index 500) 위에 뜨는 창 */
 .modal.alert{max-width:400px; min-height:0;}   /* 확인 창 — 브라우저 confirm 대신 쓰는 작은 모달 */
 #rp-rot-body.rp-view{animation:rpIn .38s var(--ease);}
 @keyframes rpIn{from{opacity:0; transform:translateY(7px);} to{opacity:1; transform:none;}}
@@ -960,7 +961,9 @@ const auth=firebase.auth();
 const db=firebase.database();
 
 /* ================= 상태 ================= */
-let ME=null, IS_MASTER=false, curView="docs";
+let ME=null, IS_MASTER=false, IS_IN=false, curView="docs";   /* IS_IN: 마스터·멤버로 확인돼 허브에 들어온 상태 */
+const PUB_ID=new URLSearchParams(location.search).get("p")||"";   /* 공개 게시 페이지(?p=문서ID)면 그 문서 ID */
+let pubAuthDone=()=>{}; const PUB_AUTH=new Promise(r=>{ pubAuthDone=r; });   /* 게시 페이지: 로그인 여부가 가려지면 풀린다 */
 let DATA={pub:{folders:{},docs:{}}, priv:{folders:{},docs:{}}};
 let VIEWS={};
 let curFolder="root";
@@ -1002,20 +1005,22 @@ window.addEventListener("scroll",()=>{
   clearTimeout(topArm.t); topArm.t=setTimeout(()=>{ if(topArm&&window.scrollY<1)window.scrollTo(0,1); },400);   /* 다음 누름을 위해 다시 1px */
 },{passive:true});
 
-/* 공개 게시 페이지: 로그인·허브 UI 없이 문서만 */
+/* 공개 게시 페이지: 로그인·허브 UI 없이 문서만.
+   문서가 공유 저장소(HubDoc)를 쓰면 여기서도 같이 보인다 — 로그인해 둔 멤버는 자기 이름으로, 아니면 손님으로 (아래 "문서 공유 저장소") */
 (function(){
-  const pid=new URLSearchParams(location.search).get("p");
-  if(!pid)return;
+  if(!PUB_ID)return;
   document.getElementById("gate").style.display="none";
   const wrap=document.createElement("div");
   wrap.style.cssText="position:fixed;inset:0;z-index:500;background:#f4f3ef";
   wrap.innerHTML='<iframe id="pub-frame" style="width:100%;height:100%;border:none;background:#fff" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-modals"></iframe>';
   document.body.appendChild(wrap);
   armTop(document.getElementById("pub-frame"));
-  db.ref("hub/publish/"+pid).get().then(s=>{
+  const settled=Promise.race([PUB_AUTH,new Promise(r=>setTimeout(r,3000))]);   /* 문서가 뜨기 전에 멤버인지 손님인지 정한다 (늦으면 3초 뒤 손님으로) */
+  Promise.all([db.ref("hub/publish/"+PUB_ID).get(),settled]).then(async([s])=>{
     const v=s.val();
     if(!v){wrap.innerHTML='<div class="pub-msg">게시된 문서가 아니에요</div>';return;}
     document.title=v.name||"JimStorage";
+    if(!IS_IN&&/\bHubDoc\b/.test(String(v.html))&&guestNeedsName())await askGuestName();
     document.getElementById("pub-frame").srcdoc=v.html;
   }).catch(()=>{
     wrap.innerHTML='<div class="pub-msg">불러오지 못했어요</div>';
@@ -1174,15 +1179,18 @@ auth.onAuthStateChanged(u=>{
     enterApp(u,null);
   }else{
     ME=null; IS_MASTER=false;
-    $("gate").classList.remove("hidden"); $("app").classList.add("hidden"); $("viewer").classList.add("hidden"); hubDocOff(); disarmTop();
+    IS_IN=false;
+    $("gate").classList.remove("hidden"); $("app").classList.add("hidden"); $("viewer").classList.add("hidden"); if(!PUB_ID)hubDocOff(); disarmTop();
     const dn=$("denied"); if(dn)dn.remove();
     $("gate").classList.remove("denied-on");
     if(SIGNING)return;   /* 토큰 로그인이 끝나면 사용자와 함께 다시 호출됨 */
+    pubAuthDone();
     authReady();
     oneTap();
   }
 });
 function showDenied(u){
+  IS_IN=false; pubAuthDone();
   $("app").classList.add("hidden"); $("gate").classList.remove("hidden");
   const box=document.querySelector(".gate-box");
   let dn=$("denied");
@@ -1294,6 +1302,7 @@ function setAvatar(u){
   else{ av.removeAttribute("src"); fallback(); }
 }
 function enterApp(u,memberRec){
+    IS_IN=true; pubAuthDone();
     $("gate").classList.add("hidden"); $("app").classList.remove("hidden"); authReady();
     setAvatar(u);
     $("uname").textContent=u.displayName||u.email; hdSync();
@@ -1957,21 +1966,67 @@ const V_BASE='<style>html{background:#f4f3ef}body{margin:0;color:#17171a;font-fa
 const V_SANDBOX="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-modals";
 const V_SCROLL='<style>html{color-scheme:light}::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:#f4f3ef}::-webkit-scrollbar-thumb{background:#cfcec8;border-radius:999px;border:2px solid #f4f3ef;background-clip:padding-box}::-webkit-scrollbar-thumb:hover{background:#b4b3ad;background-clip:padding-box}</style>';
 /* ================= 문서 공유 저장소 (HubDoc) =================
-   뷰어에 띄운 HTML 문서가 window.parent.HubDoc 으로 쓰는 창구 — 좋아요·체크·투표처럼 멤버끼리 같이 봐야 하는 값을 문서마다 둔다.
+   허브에 올린 HTML 문서가 window.parent.HubDoc 으로 쓰는 창구 — 좋아요·체크·투표처럼 같이 봐야 하는 값을 문서마다 둔다.
    값은 hub/docdata/<문서ID> 아래에 저장되고, 같은 문서를 다시 올려(교체)도 그대로 남는다.
-   · HubDoc.me()          → {uid,name,photo} 또는 null(로그인 전)
+   어떤 문서든 이 창구만 쓰면 되고, 문서를 새로 올릴 때 보안 규칙을 고칠 일은 없다 (규칙은 문서 ID와 무관하게 hub/docdata 한 덩어리).
+   · HubDoc.me()          → {uid,name,photo,guest}. 뷰어에서는 로그인한 멤버, 게시 페이지에서는 로그인해 둔 멤버 또는 손님(guest:true)
    · HubDoc.on(cb,onErr)  → 지금 열린 문서의 값을 구독. cb(값|null)가 처음 한 번, 그리고 바뀔 때마다 불린다. 해제 함수를 돌려준다
    · HubDoc.set(path,val) → 값 안의 path 에 쓰기 (val 이 null 이면 지움). Promise
-   쓸 수 있는 자리는 둘 (보안 규칙 hub/docdata 와 같다). 값은 숫자·참거짓·글자, 또는 그런 값만 담은 한 겹 묶음:
-   · me/<묶음>/<항목>/<내 uid>  — 멤버마다 따로 두는 값 (좋아요·투표). 자기 것만 쓰고 지울 수 있다
+   쓸 수 있는 자리는 둘 (보안 규칙 hub/docdata 와 같다). 값은 숫자·참거짓·글자(all 은 2000자, me 는 500자까지), 또는 그런 값만 담은 한 겹 묶음:
+   · me/<묶음>/<항목>/<내 uid>  — 사람마다 따로 두는 값 (좋아요·투표). 멤버는 자기 것만 쓰고 지울 수 있다
    · all/<묶음>/<항목>          — 다 같이 고치는 값 (체크리스트·메모)
-   다른 문서를 열거나 뷰어를 닫으면 구독은 저절로 풀린다. 공개 게시 페이지(?p=)에는 로그인이 없어 쓸 수 없다 — 문서 쪽에서 기기 저장으로 대신한다 */
+   뷰어(멤버): 다른 문서를 열거나 뷰어를 닫으면 구독은 저절로 풀린다.
+   공개 게시 페이지(?p=): 게시된 동안에는 링크를 가진 누구나 로그인 없이 읽고 쓴다. 손님은 기기마다 만든 번호(g-…)가 uid 이고,
+   규칙도 손님에게는 g- 로 시작하는 자리만 연다. 게시를 해제하면 손님은 더 읽거나 쓸 수 없다 (값은 남는다) */
 const hubDocSubs=[];
 function hubDocOff(){ hubDocSubs.splice(0).forEach(([r,h])=>{ try{r.off("value",h);}catch(e){} }); }
-function hubDocRef(){ return (ME&&curDoc&&!$("viewer").classList.contains("hidden"))?db.ref("hub/docdata/"+curDoc):null; }
+function hubDocRef(){
+  if(PUB_ID)return db.ref("hub/docdata/"+PUB_ID);
+  return (IS_IN&&ME&&curDoc&&!$("viewer").classList.contains("hidden"))?db.ref("hub/docdata/"+curDoc):null;
+}
+/* 게시 페이지의 손님: 번호와 이름을 이 기기에 적어 두고 다음에도 같은 사람으로 본다 */
+let GUEST=null;
+function lsGet(k){ try{return localStorage.getItem(k)||"";}catch(e){return "";} }
+function lsSet(k,v){ try{localStorage.setItem(k,v);}catch(e){} }
+function guestMe(){
+  if(!GUEST){
+    let id=lsGet("hub-guest");
+    if(!/^g-[A-Za-z0-9]{16}$/.test(id)){
+      const abc="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+      id="g-"+Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>abc[b%abc.length]).join("");
+      lsSet("hub-guest",id);
+    }
+    GUEST={uid:id,name:lsGet("hub-guest-name").slice(0,12)||"손님",photo:"",guest:true};
+  }
+  return {uid:GUEST.uid,name:GUEST.name,photo:"",guest:true};
+}
+function guestNeedsName(){ return !lsGet("hub-guest-name")&&!lsGet("hub-guest-skip"); }
+/* 손님 이름 묻기 — 공유 저장소를 쓰는 게시 문서를 처음 열 때 한 번. 건너뛰면 "손님"으로 남고 다시 묻지 않는다 */
+function askGuestName(){
+  return new Promise(res=>{
+    let done=false;
+    const bg=modal('<h3>이름을 알려 주세요</h3><p class="m-msg">같이 보는 사람에게 이 이름으로 보여요.</p>'
+      +'<input type="text" class="m-copy" id="g-name" maxlength="12" placeholder="이름" autocomplete="nickname" enterkeyhint="done">'
+      +'<div class="m-row"><button class="mbtn" data-cancel>건너뛰기</button><button class="mbtn pri" data-ok>확인</button></div>');
+    bg.classList.add("top"); bg.querySelector(".modal").classList.add("alert");
+    const inp=bg.querySelector("#g-name");
+    const fin=ok=>{
+      if(done)return; done=true;
+      const n=ok?inp.value.trim().slice(0,12):"";
+      if(n)lsSet("hub-guest-name",n); else lsSet("hub-guest-skip","1");
+      GUEST=null; bg.remove(); res();
+    };
+    bg.querySelector("[data-ok]").onclick=()=>fin(true);
+    bg.querySelector("[data-cancel]").onclick=()=>fin(false);
+    bg.querySelector(".m-x").onclick=()=>fin(false);
+    bg.onclick=null;   /* 바깥을 잘못 눌러 닫히지 않게 */
+    inp.addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.isComposing)fin(true); });
+    setTimeout(()=>inp.focus(),30);
+  });
+}
 window.HubDoc={
-  v:1,
-  me:()=>ME?{uid:ME.uid,name:ME.displayName||(ME.email||"").split("@")[0],photo:ME.photoURL||""}:null,
+  v:2,
+  me:()=>(IS_IN&&ME)?{uid:ME.uid,name:ME.displayName||(ME.email||"").split("@")[0],photo:ME.photoURL||"",guest:false}:(PUB_ID?guestMe():null),
   on(cb,onErr){
     const r=hubDocRef(), fail=e=>{ try{onErr&&onErr(e);}catch(_){} };
     if(!r){ fail(new Error("unavailable")); return ()=>{}; }
