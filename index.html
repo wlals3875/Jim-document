@@ -1019,7 +1019,7 @@ window.addEventListener("scroll",()=>{
   Promise.all([db.ref("hub/publish/"+PUB_ID).get(),settled]).then(async([s])=>{
     const v=s.val();
     if(!v){wrap.innerHTML='<div class="pub-msg">게시된 문서가 아니에요</div>';return;}
-    document.title=v.name||"JimStorage";
+    document.title=String(v.name||"").replace(/\.html?$/i,"")||"JimStorage";
     if(!IS_IN&&/\bHubDoc\b/.test(String(v.html))&&guestNeedsName())await askGuestName();
     document.getElementById("pub-frame").srcdoc=v.html;
   }).catch(()=>{
@@ -1361,15 +1361,26 @@ $("cal-ext").onclick=e=>{e.preventDefault();e.stopPropagation();openExt("comgoog
 $("sheet-ext").onclick=e=>{e.preventDefault();e.stopPropagation();openExt("googlesheets://","https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/edit");};
 
 /* ================= 데이터 구독 ================= */
+/* 문서 이름은 확장자 없이 보여 준다. 올릴 때의 파일명은 srcName 에 따로 있어 교체 매칭과 내려받기 이름은 그대로다.
+   뗄 때는 그 문서의 확장자일 때만 뗀다 (HTML 은 .html·.htm, 나머지는 자기 ext, 또는 이름이 올린 파일명 그대로일 때) — "v4.2" 같은 이름은 건드리지 않는다 */
+function fileBase(n){ const s=String(n||""), m=s.match(/^(.*\S)\.[A-Za-z0-9]{1,8}$/); return m?m[1]:s; }
+function docBare(d){
+  const n=String((d&&d.name)||""); if(!d||d.type==="link")return n;
+  const m=n.match(/^(.*\S)\.([A-Za-z0-9]{1,8})$/); if(!m)return n;
+  const e=m[2].toLowerCase();
+  const own=d.type==="html"?/^html?$/.test(e):((d.ext&&e===String(d.ext).toLowerCase())||d.srcName===n);
+  return own?m[1]:n;
+}
+function bareDocs(v){ Object.values(v||{}).forEach(d=>{ if(d&&typeof d==="object")d.name=docBare(d); }); return v; }
 let subs=[];
 function subscribe(){
   subs.forEach(fn=>fn()); subs=[];
   const watch=(path,cb)=>{const r=db.ref(path);const h=r.on("value",s=>{cb(s.val()||{});render();tryDeep();});subs.push(()=>r.off("value",h));};
   watch("hub/pub/folders",v=>DATA.pub.folders=v);
-  watch("hub/pub/docs",v=>DATA.pub.docs=v);
+  watch("hub/pub/docs",v=>DATA.pub.docs=bareDocs(v));
   watch("hub/views",v=>VIEWS=v);
   watch("hub/priv/folders",v=>DATA.priv.folders=v);
-  watch("hub/priv/docs",v=>DATA.priv.docs=v);
+  watch("hub/priv/docs",v=>DATA.priv.docs=bareDocs(v));
 }
 
 /* 딥링크(?d=) 소비: 데이터 도착 후 1회 문서 열기 */
@@ -1786,7 +1797,7 @@ function pickReplace(did){ const scope=dScope(did); if(!scope||!IS_MASTER)return
 $("rep-input").onchange=async e=>{
   const f=e.target.files[0], t=repTarget; e.target.value=""; repTarget=null; if(!f||!t)return;
   const d=DATA[t.scope].docs[t.did]; if(!d)return;
-  const same=d.srcName===f.name||d.name===f.name||docKey(d.name)===docKey(f.name)||(d.srcName&&docKey(d.srcName)===docKey(f.name));
+  const same=d.srcName===f.name||d.name===f.name||d.name===fileBase(f.name)||docKey(d.name)===docKey(f.name)||(d.srcName&&docKey(d.srcName)===docKey(f.name));
   if(!same&&!await ask(`"${d.name}" 문서를 "${f.name}" 파일로 교체할까요?`,{ok:"교체"}))return;
   handleFiles([f],t);
 };
@@ -1822,8 +1833,9 @@ async function saveDoc(name,content,meta,target){
   const scope=curFolderScope();
   const D=DATA[scope].docs;
   const here=Object.entries(D).filter(([id,d])=>(d.folder||"root")===curFolder&&d.type!=="link"&&!d.trashed);
-  /* 1순위: 파일명이 srcName 또는 문서명과 정확히 일치 */
-  let exist=here.find(([id,d])=>d.srcName===name||d.name===name);
+  /* 1순위: 파일명이 srcName 또는 문서명과 정확히 일치 (문서명은 확장자 없이 두므로 확장자를 뗀 파일명과도 견준다) */
+  const bare=fileBase(name);
+  let exist=here.find(([id,d])=>d.srcName===name||d.name===name||d.name===bare);
   /* 2순위: 정규화 매칭 — 파일명(+HTML이면 h1·title)을 기존 문서명·srcName과 대조, 유일할 때만 */
   if(!exist){
     const cands=[name,...(meta.type==="html"?htmlTitles(content):[])].map(docKey).filter(Boolean);
@@ -1836,7 +1848,7 @@ async function saveDoc(name,content,meta,target){
     const key=docKey(name), all=[];
     ["pub","priv"].forEach(sc=>Object.entries(DATA[sc].docs||{}).forEach(([id,d])=>{
       if(!d||d.type==="link"||d.trashed)return;
-      if(d.srcName===name||d.name===name||(key&&(docKey(d.name)===key||(d.srcName&&docKey(d.srcName)===key))))all.push([id,d,sc]); }));
+      if(d.srcName===name||d.name===name||d.name===bare||(key&&(docKey(d.name)===key||(d.srcName&&docKey(d.srcName)===key))))all.push([id,d,sc]); }));
     if(all.length===1){
       const [id,d,sc]=all[0];
       if(curFolder!=="root"){   /* 다른 폴더를 보던 중이면 한 번 묻는다 (전체 보기에서는 바로 교체) */
@@ -1850,11 +1862,12 @@ async function saveDoc(name,content,meta,target){
     await replaceDoc(exist[0],exScope,name,content,meta);
   }else{
     const ref=db.ref(`hub/${scope}/docs`).push();
-    const rec={name,srcName:name,folder:curFolder,createdAt:Date.now(),updatedAt:Date.now(),type:meta.type};
+    const shown=fileBase(name);   /* 문서 이름은 확장자 없이, 파일명은 srcName 에 */
+    const rec={name:shown,srcName:name,folder:curFolder,createdAt:Date.now(),updatedAt:Date.now(),type:meta.type};
     if(meta.mime)rec.mime=meta.mime; if(meta.ext)rec.ext=meta.ext;
     await ref.set(rec);
     await db.ref(`hub/${scope}/contents/${ref.key}`).set(content);
-    toast(`"${name}" 업로드됨`+(scope==="priv"?" (비공개)":""),scope==="priv"?I_LOCK_S:""); computeStorageSoon();
+    toast(`"${shown}" 업로드됨`+(scope==="priv"?" (비공개)":""),scope==="priv"?I_LOCK_S:""); computeStorageSoon();
   }
 }
 $("add-link").onclick=()=>{
