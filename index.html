@@ -507,6 +507,8 @@ a.mbtn{display:inline-flex; align-items:center; justify-content:center; text-dec
 .mgrid .md{min-height:70px; padding:4px 8px; border-radius:var(--r-8); background:var(--fill); font-size:var(--fs-11); overflow:hidden;}
 .mgrid .md.dim{opacity:.35;} .mgrid .md.sa .dn2{color:var(--sat);} .mgrid .md.su .dn2,.mgrid .md.holi .dn2{color:var(--red);}
 .mgrid .md.today{background:var(--soft); outline:1px solid rgba(80,70,229,.4);}
+.mgrid .md[data-d]{cursor:pointer; transition:background var(--fast) var(--ease);} .mgrid .md[data-d]:not(.today):hover{background:var(--fill2);}
+.mgrid .md.sel{outline:2px solid var(--tint);}   /* 누른 날 — 아래 목록이 그 날 일정으로 바뀐다 */
 .mgrid .dn2{font-size:var(--fs-12); font-weight:700; margin-bottom:3px;}
 .mgrid .me{display:block; font-size:var(--fs-11); color:var(--ink); background:rgba(80,70,229,.12); border-radius:4px; padding:1px 4px; margin-bottom:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 .mgrid .me.wd{background:rgba(183,121,31,.16);} .mgrid .me.more{background:none; color:var(--sub2);}
@@ -2995,20 +2997,45 @@ async function openCalDetail(){
       const isT=today.getFullYear()===y&&today.getMonth()===m&&today.getDate()===d;
       const list=(byDay[d]||[]);
       const wcls=dayCls(new Date(y,m,d),hset);
-      cal+='<div class="md'+(isT?" today":"")+(wcls?" bg-"+wcls:"")+'"><span class="dn2 '+wcls+'">'+d+'</span>'
+      cal+='<div class="md'+(isT?" today":"")+(wcls?" bg-"+wcls:"")+'" data-d="'+d+'" role="button" tabindex="0" aria-pressed="false" aria-label="'+(m+1)+"월 "+d+"일 "+DAYS[new Date(y,m,d).getDay()]+"요일, 일정 "+list.length+'건"><span class="dn2 '+wcls+'">'+d+'</span>'
         +list.slice(0,2).map(e=>{const c=evColor(e);return '<span class="me" style="background:'+hexA(c,.2)+'">'+esc((e.summary||"").slice(0,7))+'</span>';}).join("")
         +(list.length>2?'<span class="me more">+'+(list.length-2)+'</span>':"")+'</div>';
     }
-    cal+='</div>';
-    /* 다가오는 일정 */
-    const day0=new Date(today.getFullYear(),today.getMonth(),today.getDate());
-    const up=evs.filter(e=>(e.end&&e.end.date)?realEnd(e)>=day0:evEnd(e)>=today).slice(0,8);   /* 진행 중인 여러 날 일정도 끝날 때까지 남긴다 */
-    cal+='<div class="sec-label" style="margin-top:16px">다가오는 일정</div>'
-      +(up.length?up.map(e=>{const dd=evDate(e), sp=spanLbl(e,dd);
-        return '<div class="ev"><span class="d '+dayCls(dd,hset)+'">'+(sp||(dd.getMonth()+1)+"/"+dd.getDate()+" "+DAYS[dd.getDay()])+'</span><span class="edot" style="background:'+evColor(e)+'"></span><span class="t">'+esc(e.summary||"")+'</span>'
-        +(e.start.dateTime?'<span class="tm">'+p2(dd.getHours())+":"+p2(dd.getMinutes())+'</span>':"")+'</div>';}).join("")
-      :'<div class="w-empty">이번 달 남은 일정 없음</div>');
+    cal+='</div><div id="mlist"></div>';
     det.innerHTML=cal;
+    /* 달력 아래 목록: 평소에는 다가오는 일정, 날짜를 누르면 그 날의 일정 (같은 날을 다시 누르면 돌아간다) */
+    let sel=null;
+    const row=(e,cls,lbl,right)=>'<div class="ev"><span class="d '+cls+'">'+lbl+'</span><span class="edot" style="background:'+evColor(e)+'"></span><span class="t">'+esc(e.summary||"")+'</span>'
+      +(right?'<span class="tm">'+right+'</span>':"")+'</div>';
+    const hm=x=>p2(x.getHours())+":"+p2(x.getMinutes());
+    const sameDay=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
+    function drawList(scroll){
+      det.querySelectorAll(".md[data-d]").forEach(c=>{ const on=+c.dataset.d===sel; c.classList.toggle("sel",on); c.setAttribute("aria-pressed",on?"true":"false"); });
+      let h;
+      if(sel==null){
+        const day0=new Date(today.getFullYear(),today.getMonth(),today.getDate());
+        const up=evs.filter(e=>(e.end&&e.end.date)?realEnd(e)>=day0:evEnd(e)>=today).slice(0,8);   /* 진행 중인 여러 날 일정도 끝날 때까지 남긴다 */
+        h='<div class="sec-label" style="margin-top:16px">다가오는 일정</div>'
+          +(up.length?up.map(e=>{const dd=evDate(e), sp=spanLbl(e,dd);
+            return row(e,dayCls(dd,hset),sp||(dd.getMonth()+1)+"/"+dd.getDate()+" "+DAYS[dd.getDay()],e.start.dateTime?hm(dd):"");}).join("")
+          :'<div class="w-empty">이번 달 남은 일정 없음</div>');
+      }else{
+        const day=new Date(y,m,sel), list=byDay[sel]||[];
+        h='<div class="sec-label split" style="margin-top:16px"><span>'+(m+1)+"월 "+sel+"일 "+DAYS[day.getDay()]+'요일</span><button class="lnk" id="mback">다가오는 일정</button></div>'
+          +(list.length?list.map(e=>{const dd=evDate(e), re=realEnd(e);   /* 시각은 그 날에 걸린 만큼: 시작한 날은 시작 시각, 끝나는 날은 ~끝 시각, 사이의 날은 종일 */
+            const tm=!e.start.dateTime?"종일":(sameDay(dd,day)?hm(dd):(sameDay(re,day)?"~"+hm(re):"종일"));
+            return row(e,"",tm,spanLbl(e,dd)||"");}).join("")
+          :'<div class="w-empty">이 날은 일정이 없어요</div>');
+      }
+      const box=det.querySelector("#mlist"); box.innerHTML=h;
+      const back=box.querySelector("#mback"); if(back)back.onclick=()=>{ sel=null; drawList(); };
+      if(scroll&&sel!=null)box.scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});   /* 목록이 화면 아래로 밀려 있으면 보이게 */
+    }
+    const pick=c=>{ const d=+c.dataset.d; sel=sel===d?null:d; drawList(true); };
+    const grid=det.querySelector(".mgrid");
+    grid.onclick=e2=>{ const c=e2.target.closest(".md[data-d]"); if(c)pick(c); };
+    grid.onkeydown=e2=>{ if(e2.key!=="Enter"&&e2.key!==" ")return; const c=e2.target.closest(".md[data-d]"); if(c){ e2.preventDefault(); pick(c); } };
+    drawList();
     det.querySelector("#mprev").onclick=()=>{calMonth=new Date(y,m-1,1);draw();};
     det.querySelector("#mnext").onclick=()=>{calMonth=new Date(y,m+1,1);draw();};
   }
