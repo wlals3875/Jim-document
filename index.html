@@ -668,6 +668,35 @@ html.authbusy .gate-busy{display:flex;}
 /* 불러오는 중: 화면 맨 위를 지나가는 가는 선 */
 header.loading::after{content:""; position:fixed; z-index:70; left:0; top:0; height:2px; width:38%; background:var(--tint); animation:sweep 1.6s var(--ease) infinite;}
 @keyframes sweep{from{transform:translateX(-100%);} to{transform:translateX(270%);}}
+/* ── 움직임 (인수인계 7-5): 진행 줄 · 스켈레톤 · 버튼 로딩 · 체크 그리기 ── */
+/* 진행 줄: 문서를 여는 동안에는 뷰어 윗줄 아래를 지나간다 (허브 윗줄의 것은 뷰어에 가려 안 보인다) */
+#viewer .v-bar{position:relative;}
+#viewer.loading .v-bar::after{content:""; position:absolute; left:0; bottom:-1px; height:2px; width:38%; background:var(--tint); animation:sweep 1.6s var(--ease) infinite;}
+#viewer{overflow:hidden;}
+/* 스켈레톤: 불러오는 동안 내용 자리에 놓는 멈춘 회색 줄. 빛이 지나가는 효과는 쓰지 않는다 (7-2 장식 규칙) */
+.skel{flex:1; display:flex; flex-direction:column; min-height:88px;}
+.skel i{display:flex; align-items:center; gap:var(--sp-3); min-height:42px; border-top:1px solid var(--hair);}   /* 목록 한 줄(.ev)과 같은 높이 */
+.skel i:first-child{border-top:0;}
+.skel i::before,.skel i::after,.skel-l{content:""; height:12px; border-radius:6px; background:var(--fill2);}
+.skel i::before{flex:0 0 auto; width:52px;}
+.skel i::after{width:62%;} .skel i:nth-child(2)::after{width:44%;} .skel i:nth-child(3)::after{width:54%;} .skel i:nth-child(4)::after{width:36%;} .skel i:nth-child(5)::after{width:58%;}
+.skel.fig{gap:var(--sp-3); justify-content:center;}   /* 숫자 하나와 설명 두 줄 (가계부) */
+.skel.fig i{min-height:0; border-top:0;} .skel.fig i::before{display:none;}
+.skel.fig i:first-child::after{width:56%; height:28px; border-radius:var(--r-8);}
+.skel.bars{flex-direction:row; align-items:flex-end; gap:var(--sp-2); padding-top:var(--sp-4);}   /* 막대 일곱 개 (지출 흐름) */
+.skel.bars i{flex:1; min-height:0; height:40%; border-top:0; border-radius:6px; background:var(--fill2);} .skel.bars i::before,.skel.bars i::after{display:none;}
+.skel.bars i:nth-child(2){height:64%;} .skel.bars i:nth-child(3){height:30%;} .skel.bars i:nth-child(4){height:52%;} .skel.bars i:nth-child(5){height:76%;} .skel.bars i:nth-child(6){height:46%;} .skel.bars i:nth-child(7){height:58%;}
+.skel-l{display:inline-block; width:128px; vertical-align:middle;}   /* 한 줄짜리 (날씨, 대기질) */
+.tcard .skel-l{background:rgba(255,255,255,.16);}
+/* 버튼 로딩: 저장하는 동안 글자 자리에 작은 스피너. 버튼 폭은 그대로 둔다 */
+.is-busy{position:relative; -webkit-text-fill-color:transparent; pointer-events:none;}
+.is-busy>*{visibility:hidden;}
+.is-busy::after{content:""; position:absolute; inset:0; margin:auto; width:16px; height:16px; border-radius:50%; border:2px solid currentColor; border-right-color:transparent; animation:spin .9s var(--ease) infinite;}
+.qbtn.is-busy:disabled,.mbtn.is-busy:disabled,#gb-send.is-busy:disabled{opacity:1;}
+/* 체크 그리기: 저장이 끝났다는 토스트의 체크가 왼쪽부터 그려진다 */
+.chk path{stroke-dasharray:1;}
+#toast.show .chk path{animation:draw .36s var(--ease) .12s backwards;}
+@keyframes draw{from{stroke-dashoffset:1;} to{stroke-dashoffset:0;}}
 #viewer.vfull .v-bar,#viewer.vfull .v-side{display:none;}
 .v-side.closed #c-wrap{display:none;} .v-side.closed #c-toggle .arr{transform:rotate(-90deg);}
 .modal.wide{max-width:760px; height:min(780px,86vh);}
@@ -737,7 +766,7 @@ header.loading::after{content:""; position:fixed; z-index:70; left:0; top:0; hei
   #toast{bottom:calc(96px + env(safe-area-inset-bottom,0px));}
 }
 @keyframes sheetIn{from{opacity:0; transform:translateY(24px);} to{opacity:1; transform:none;}}
-@media(prefers-reduced-motion:reduce){ *{animation:none !important; transition:none !important;} }
+@media(prefers-reduced-motion:reduce){ *,*::before,*::after{animation:none !important; transition:none !important;} }   /* 진행 줄과 버튼 스피너는 ::after 라서 함께 적는다 — 멈춘 줄과 멈춘 고리로 남는다 */
 @media(prefers-reduced-transparency:reduce){ #aside,header{-webkit-backdrop-filter:none; backdrop-filter:none; background:var(--bg);} }
 </style>
 </head>
@@ -806,7 +835,7 @@ header.loading::after{content:""; position:fixed; z-index:70; left:0; top:0; hei
     <div class="wgrid" id="wgrid">
       <div class="widget tcard s5" id="w-today">
         <h2 id="hero-date" class="num"></h2>
-        <button class="wxl" id="wx" type="button" title="날씨 자세히"><span class="wx-wait">날씨 불러오는 중…</span></button>
+        <button class="wxl" id="wx" type="button" title="날씨 자세히"><span class="skel-l" role="status" aria-label="날씨 불러오는 중"></span></button>
         <div class="td-foot" id="td-foot">
           <div class="td-next hidden" id="td-next"><div class="k">다음 일정</div><div class="v" id="td-next-v"></div></div>
           <div class="td-acts">
@@ -819,21 +848,21 @@ header.loading::after{content:""; position:fixed; z-index:70; left:0; top:0; hei
       <div class="widget glass s4" id="w-cal">
         <div class="wt"><span class="wb wb-mint"><svg class="wic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>이번 주<span class="r"><a href="#" id="cal-ext">구글 캘린더 ↗</a></span></div>
         <div class="week" id="wk"></div>
-        <div id="cal-body"><div class="w-empty">불러오는 중…</div></div>
+        <div id="cal-body"><div class="skel" role="status" aria-label="불러오는 중"><i></i><i></i><i></i></div></div>
       </div>
 
       <div class="widget glass s3" id="w-money">
         <div class="wt"><span class="wb"><svg class="wic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 9.5h7M8.5 12.5h7M12 8v9"/></svg></span>가계부<span class="r"><a href="#" id="sheet-ext">구글 시트 ↗</a> · <span id="money-mon"></span></span></div>
-        <div id="money-body"><div class="w-empty">불러오는 중…</div></div>
+        <div id="money-body"><div class="skel fig" role="status" aria-label="불러오는 중"><i></i><i></i><i></i></div></div>
       </div>
 
       <div class="widget glass s4" id="w-spend">
         <div class="wt"><span class="wb wb-peach"><svg class="wic" viewBox="0 0 24 24"><path d="M4 17l5-6 4 3 7-8"/><path d="M15 6h5v5"/></svg></span>지출 흐름<span class="r" id="spend-r">최근 7일</span></div>
-        <div id="spend-body"><div class="w-empty">불러오는 중…</div></div>
+        <div id="spend-body"><div class="skel bars" role="status" aria-label="불러오는 중"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
       </div>
 
-      <div class="widget glass s4" id="w-mail"><div class="wt"><span class="wb wb-blue"><svg class="wic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7.5l8.5 6 8.5-6"/></svg></span>메일</div><div class="w-empty">불러오는 중…</div></div>
-      <div class="widget glass s4" id="w-wd"><div class="wt"><span class="wb wb-yellow"><svg class="wic" viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="19" height="11" rx="3"/><circle cx="12" cy="12" r="2.6"/></svg></span>이번 달 출금</div><div class="w-empty">불러오는 중…</div></div>
+      <div class="widget glass s4" id="w-mail"><div class="wt"><span class="wb wb-blue"><svg class="wic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7.5l8.5 6 8.5-6"/></svg></span>메일</div><div class="skel" role="status" aria-label="불러오는 중"><i></i><i></i><i></i><i></i></div></div>
+      <div class="widget glass s4" id="w-wd"><div class="wt"><span class="wb wb-yellow"><svg class="wic" viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="19" height="11" rx="3"/><circle cx="12" cy="12" r="2.6"/></svg></span>이번 달 출금</div><div class="skel" role="status" aria-label="불러오는 중"><i></i><i></i><i></i></div></div>
 
       <div class="widget glass s8" id="w-docs">
         <div class="wt"><span class="wb"><svg class="wic" viewBox="0 0 24 24"><path d="M3 7.5a2.5 2.5 0 0 1 2.5-2.5h4l2 2h7a2.5 2.5 0 0 1 2.5 2.5V17a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17z"/></svg></span>문서<span class="r" id="docs-r"></span></div>
@@ -1051,6 +1080,10 @@ const I_BIN='<svg class="wic" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7
 const I_UP='<svg class="wic" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
 const I_DOWN='<svg class="wic" viewBox="0 0 24 24"><path d="M12 4v12M6 10l6 6 6-6M4 20h16"/></svg>';
 function toast(m,ic){const t=$("toast");t.innerHTML=ic||"";const s=document.createElement("span");s.textContent=m;t.appendChild(s);t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2400);}
+/* 움직임 공통 (인수인계 7-5) */
+const I_DONE='<svg class="wic chk" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1"/></svg>';   /* 저장이 끝났다는 토스트에: toast("기록됨",I_DONE) */
+function skelHTML(n,kind){ return '<div class="skel'+(kind?" "+kind:"")+'" role="status" aria-label="불러오는 중">'+"<i></i>".repeat(n||3)+'</div>'; }   /* 불러오는 동안의 자리 표시. kind: 없음(목록 줄) · fig(숫자) · bars(막대) */
+function btnBusy(b,on){ if(!b)return; b.classList.toggle("is-busy",!!on); if(on)b.setAttribute("aria-busy","true"); else b.removeAttribute("aria-busy"); }   /* 저장하는 동안 버튼 글자 자리에 스피너. disabled 는 부르는 쪽이 따로 다룬다 */
 const fmtDate=ts=>{const d=new Date(ts);return d.getFullYear()+"."+String(d.getMonth()+1).padStart(2,"0")+"."+String(d.getDate()).padStart(2,"0");};
 const fmtTime=ts=>{const d=new Date(ts);return fmtDate(ts)+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");};
 
@@ -1242,8 +1275,9 @@ function guestbookWriteBox(container, u, listEl){
     +'<label class="m-check"><input type="checkbox" id="gb-secret">비밀글</label>'
     +'<button id="gb-send">남기기</button></div>';
   container.querySelector("#gb-send").onclick=async()=>{
-    const inp=container.querySelector("#gb-text");
-    const t=inp.value.trim(); if(!t)return;
+    const inp=container.querySelector("#gb-text"), sb=container.querySelector("#gb-send");
+    const t=inp.value.trim(); if(!t||sb.disabled)return;
+    sb.disabled=true; btnBusy(sb,true);
     const secret=container.querySelector("#gb-secret").checked;
     const gid=db.ref("hub/guestbook").push().key;
     try{
@@ -1257,6 +1291,7 @@ function guestbookWriteBox(container, u, listEl){
       inp.value=""; container.querySelector("#gb-secret").checked=false;
       renderGuestbook(listEl, u, IS_MASTER);
     }catch(e){ toast("등록 실패"); }
+    btnBusy(sb,false); sb.disabled=false;
   };
 }
 async function renderGuestbook(el, u, canModerate){
@@ -1836,7 +1871,7 @@ async function replaceDoc(did,scope,name,content,meta){
     renderDoc(Object.assign({},d,{type:meta.type,mime:meta.mime||null,ext:meta.ext||null}),content);
     $("v-meta").textContent=`${fmtDate(Date.now())} · 조회 ${(VIEWS[did]||0)+1}`;
   }
-  toast(`"${d.name}" 교체됨 · 최신순 맨 앞으로 (조회수·댓글 유지)`); computeStorageSoon();
+  toast(`"${d.name}" 교체됨 · 최신순 맨 앞으로 (조회수·댓글 유지)`,I_DONE); computeStorageSoon();
 }
 async function saveDoc(name,content,meta,target){
   meta=meta||{type:"html"};
@@ -1878,7 +1913,7 @@ async function saveDoc(name,content,meta,target){
     if(meta.mime)rec.mime=meta.mime; if(meta.ext)rec.ext=meta.ext;
     await ref.set(rec);
     await db.ref(`hub/${scope}/contents/${ref.key}`).set(content);
-    toast(`"${shown}" 업로드됨`+(scope==="priv"?" (비공개)":""),scope==="priv"?I_LOCK_S:""); computeStorageSoon();
+    toast(`"${shown}" 업로드됨`+(scope==="priv"?" (비공개)":""),scope==="priv"?I_LOCK_S:I_DONE); computeStorageSoon();
   }
 }
 $("add-link").onclick=()=>{
@@ -1892,7 +1927,7 @@ $("add-link").onclick=()=>{
       const url=bg.querySelector("#m-url").value.trim();
       if(!name||!url)return;
       db.ref(`hub/${curFolderScope()}/docs`).push({name,folder:curFolder,createdAt:Date.now(),updatedAt:Date.now(),type:"link",url});
-      bg.remove(); toast("링크 추가됨");
+      bg.remove(); toast("링크 추가됨",I_DONE);
     };
   });
 };
@@ -1992,6 +2027,7 @@ function fileCard(d){
     <div style="font-size:13px;color:#77777e">상단 <b style="color:#5046e5">다운로드</b> 버튼으로 받아서 열어보세요</div>
   </body>`;
 }
+const V_SKEL='<style>body{padding:24px}i{display:block;height:12px;margin-bottom:16px;border-radius:6px;background:rgba(23,23,26,.09)}i:first-child{width:46%;height:24px;margin-bottom:24px}i:nth-child(2){width:88%}i:nth-child(3){width:72%}i:nth-child(4){width:80%}i:nth-child(5){width:54%}</style><body role="status" aria-label="불러오는 중"><i></i><i></i><i></i><i></i><i></i></body>';   /* 문서를 여는 동안 프레임에 놓는 스켈레톤 (제목 한 줄 + 본문 네 줄) */
 const V_BASE='<style>html{background:#f4f3ef}body{margin:0;color:#17171a;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Pretendard Variable",Pretendard,system-ui,sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all}</style>';   /* 뷰어 iframe 안 기본 문서: 허브와 같은 폰트·색 */
 const V_SANDBOX="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-modals";
 const V_SCROLL='<style>html{color-scheme:light}::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:#f4f3ef}::-webkit-scrollbar-thumb{background:#cfcec8;border-radius:999px;border:2px solid #f4f3ef;background-clip:padding-box}::-webkit-scrollbar-thumb:hover{background:#b4b3ad;background-clip:padding-box}</style>';
@@ -2110,7 +2146,8 @@ async function openDoc(did,scope){
   $("v-side").classList.toggle("closed",matchMedia("(max-width:640px)").matches);
   $("v-name").innerHTML=flagify(esc(d.name));
   document.querySelector(".v-side").style.display="";
-  $("v-frame").srcdoc=V_BASE+"<p style='margin:0;padding:24px;font-size:13px;color:#5f5f67'>불러오는 중…</p>";
+  $("v-frame").srcdoc=V_BASE+V_SKEL;
+  $("viewer").classList.add("loading");   /* 윗줄 아래 진행 줄 — 문서가 프레임에 다 뜨면 뗀다 */
   window.__pubOk=false;
   db.ref("hub/publish/"+did).get().then(s=>{window.__pubOk=!!s.val();}).catch(()=>{});
   $("v-link").onclick=()=>{
@@ -2122,9 +2159,13 @@ async function openDoc(did,scope){
       navigator.clipboard.writeText(url).then(()=>toast("멤버용 링크 복사됨 · 친구에게 주려면 ⋯ 메뉴에서 \"게시\" 먼저!")).catch(()=>showCopy(url));
     }
   };
-  const content=(await db.ref(`hub/${scope}/contents/${did}`).get()).val()||"";
+  let content="";
+  try{ content=(await db.ref(`hub/${scope}/contents/${did}`).get()).val()||""; }
+  catch(e){ if(curDoc===did){ $("viewer").classList.remove("loading"); $("v-frame").srcdoc=V_BASE+"<p style='margin:0;padding:24px;font-size:13px;color:#5f5f67'>문서를 불러오지 못했어요</p>"; } return; }
   if(curDoc!==did)return;   /* 불러오는 사이 다른 문서를 열었으면 그리지 않는다 (공유 저장소가 엉뚱한 문서에 붙지 않게) */
   renderDoc(d,content);
+  { const fr=$("v-frame"), done=()=>{ if(curDoc===did)$("viewer").classList.remove("loading"); };   /* 큰 문서는 프레임이 그리는 데도 시간이 걸린다 */
+    fr.addEventListener("load",done,{once:true}); setTimeout(done,8000); }
   /* 조회수 (세션당 1회) + 방문 로그 */
   if(!viewedThisSession[did]&&!IS_MASTER){
     viewedThisSession[did]=1;
@@ -2136,7 +2177,7 @@ async function openDoc(did,scope){
   $("v-meta").textContent=`${fmtDate(d.updatedAt||d.createdAt)} · 조회 ${(VIEWS[did]||0)+1}`;
   loadComments(did);
 }
-$("v-back").onclick=()=>{ const vw=$("viewer"); vw.classList.add("hidden"); vw.classList.remove("vfull"); if(cOff)cOff(); hubDocOff(); disarmTop(); docUrl(null); };
+$("v-back").onclick=()=>{ const vw=$("viewer"); vw.classList.add("hidden"); vw.classList.remove("vfull","loading"); if(cOff)cOff(); hubDocOff(); disarmTop(); docUrl(null); };
 document.querySelector("#viewer .v-bar").addEventListener("click",e=>{ if(!e.target.closest("button,a"))frameTop($("v-frame")); });   /* 윗줄을 누르면 문서 맨 위로 */
 $("v-full").onclick=()=>{
   const vw=$("viewer"), el=$("v-frame");
@@ -2177,10 +2218,15 @@ function loadComments(did){
 $("c-toggle").onclick=()=>$("v-side").classList.toggle("closed");
 $("c-send").onclick=sendComment;
 $("c-input").addEventListener("keydown",e=>{if(e.key==="Enter")sendComment();});
-function sendComment(){
-  const t=$("c-input").value.trim(); if(!t||!curDoc)return;
-  db.ref(`hub/comments/${curDoc}`).push({uid:ME.uid,name:ME.displayName||ME.email,photo:ME.photoURL||"",text:t,at:Date.now()});
-  $("c-input").value="";
+async function sendComment(){
+  const b=$("c-send"), t=$("c-input").value.trim(); if(!t||!curDoc||b.disabled)return;
+  b.disabled=true; btnBusy(b,true);
+  $("c-input").value="";   /* 글은 목록에 바로 보이므로 입력칸도 바로 비운다. 실패하면 되돌린다 */
+  try{
+    const sent=db.ref(`hub/comments/${curDoc}`).push({uid:ME.uid,name:ME.displayName||ME.email,photo:ME.photoURL||"",text:t,at:Date.now()});
+    await Promise.race([sent,new Promise(r=>setTimeout(r,4000))]);   /* 연결이 느리면 4초 뒤 버튼만 먼저 풀어 준다 (글은 연결되면 올라간다) */
+  }catch(e){ toast("등록 실패"); if(!$("c-input").value)$("c-input").value=t; }
+  btnBusy(b,false); b.disabled=false;
 }
 
 
@@ -2255,7 +2301,7 @@ function openTrash(){
       b.querySelector("[data-x]").onclick=()=>b.remove();
       b.querySelectorAll("[data-restore]").forEach(bt=>bt.onclick=async()=>{
         await db.ref(`hub/${bt.dataset.sc}/docs/${bt.dataset.restore}`).update({trashed:null,trashedAt:null});
-        toast("복구됨"); b.remove(); openTrash();
+        toast("복구됨",I_DONE); b.remove(); openTrash();
       });
       b.querySelectorAll("[data-purge]").forEach(bt=>bt.onclick=async()=>{
         if(!await ask("영구 삭제하면 되돌릴 수 없어요. 계속?",{ok:"영구 삭제",danger:true}))return;
@@ -2322,7 +2368,7 @@ function openMembers(){
         await db.ref("hub/members/"+em.replace(/\./g,",")).set(rec);
         const wasEdit=!!editKey;
         resetForm(); drawList();
-        toast(wasEdit?"멤버 수정됨":"멤버 추가됨 — 바로 로그인할 수 있어요");
+        toast(wasEdit?"멤버 수정됨":"멤버 추가됨 — 바로 로그인할 수 있어요",I_DONE);
       };
       async function drawList(){
         const v=(await db.ref("hub/members").get()).val()||{};
@@ -2427,7 +2473,7 @@ $("stats-btn").onclick=async()=>{
         const upd={};
         Object.entries(cnt).forEach(([k,n])=>{ if(n>(cur[k]||0))upd[k]=n; });
         if(Object.keys(upd).length)await db.ref("hub/stats").update(upd);
-        toast("재집계 완료 — "+Object.keys(upd).length+"일 갱신");
+        toast("재집계 완료 — "+Object.keys(upd).length+"일 갱신",I_DONE);
         bg.remove(); $("stats-btn").click();
       }catch(e){ toast("재집계 실패: "+(e.code||e.message)); rb.disabled=false; rb.textContent="차트 복구 (로그 재집계)"; }
     };
@@ -2550,8 +2596,8 @@ function renderMiniHome(){
     pin:'<svg class="wic" viewBox="0 0 24 24"><path d="M9 4h6l-1 5 3 3v2H7v-2l3-3z"/><path d="M12 14v6"/></svg>'
   };
   mh.innerHTML=
-    '<div class="widget glass s7" id="m-recent"><div class="wt"><span class="wb">'+I.doc+'</span>최근 문서<span class="r" id="m-recent-r"></span></div><div class="wsc" id="m-recent-b"><div class="w-empty">불러오는 중…</div></div></div>'
-   +'<div class="widget glass s5" id="m-gb"><div class="wt"><span class="wb wb-pink">'+I.heart+'</span>방명록<span class="r" id="mh-count"></span></div><div id="mh-gbw"></div><div class="wsc" id="mh-gb"><div class="w-empty">불러오는 중…</div></div></div>'
+    '<div class="widget glass s7" id="m-recent"><div class="wt"><span class="wb">'+I.doc+'</span>최근 문서<span class="r" id="m-recent-r"></span></div><div class="wsc" id="m-recent-b">'+skelHTML(4)+'</div></div>'
+   +'<div class="widget glass s5" id="m-gb"><div class="wt"><span class="wb wb-pink">'+I.heart+'</span>방명록<span class="r" id="mh-count"></span></div><div id="mh-gbw"></div><div class="wsc" id="mh-gb">'+skelHTML(3)+'</div></div>'
    +'<div class="widget glass s4" id="m-folders"><div class="wt"><span class="wb wb-mint">'+I.folder+'</span>폴더<span class="r" id="m-folders-r"></span></div><div class="tiles" id="m-folder-tiles"></div></div>'
    +'<div class="widget glass s3" id="m-pins"><div class="wt"><span class="wb wb-yellow">'+I.pin+'</span>고정 문서</div><div class="wsc" id="m-pins-b"></div></div>';
   if(td)mh.prepend(td);
@@ -2917,7 +2963,7 @@ $("c-add").onclick=calSave;
 async function calSave(){
   const p=parseCalInput($("c-in").value); if(!p)return;
   if(!gtoken()){toast("구글 데이터 연결이 필요해요");return;}
-  $("c-add").disabled=true;
+  $("c-add").disabled=true; btnBusy($("c-add"),true);
   try{
     const ymd=(y,m,d)=>y+"-"+p2(m)+"-"+p2(d);
     const e2=new Date(p.ey,p.emo-1,p.eda+1);   /* 종일 일정의 끝 날짜는 마지막 날의 다음 날 — 구글은 끝 날짜를 포함하지 않는다 (로컬 기준, UTC 변환 금지) */
@@ -2929,7 +2975,7 @@ async function calSave(){
         reminders:{useDefault:false}};
     await gfetch("https://www.googleapis.com/calendar/v3/calendars/primary/events",
       {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-    toast('"'+p.title+'" 일정 추가됨');
+    toast('"'+p.title+'" 일정 추가됨',I_DONE);
     $("c-in").value=""; $("c-prev").classList.add("hidden"); $("c-add").disabled=true; qpopClose();
     calCache={}; dashLoaded=0;
     setTimeout(()=>loadCalendar().catch(()=>{}),700);
@@ -2940,6 +2986,7 @@ async function calSave(){
       dashLoaded=0; initDash();
     }else toast("추가 실패: "+e.message);
   }
+  btnBusy($("c-add"),false);
   $("c-add").disabled=false;
 }
 
@@ -2981,7 +3028,7 @@ async function openCalDetail(){
   const det=bg.querySelector("#det");
   async function draw(){
     const y=calMonth.getFullYear(), m=calMonth.getMonth();
-    det.innerHTML='<div class="w-empty">불러오는 중…</div>';
+    det.innerHTML=skelHTML(4);
     let evs=[]; try{evs=await fetchMonth(y,m);}catch(e){det.innerHTML='<div class="w-empty">불러오기 실패</div>';return;}
     const hset=await ensureHoli(y,m);
     const byDay={};
@@ -3170,7 +3217,7 @@ async function openMoneyDetail(){
 /* ---- 상세: 출금 월별 표 ---- */
 async function openWdDetail(){
   if(!gtoken()){connectGoogle();return;}
-  const bg=modal('<h3><svg class="wic" viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="19" height="11" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6.2 12h.01M17.8 12h.01"/></svg> 출금 일정</h3><div id="det"><div class="w-empty">불러오는 중…</div></div><div class="m-row"><button class="mbtn" data-x>닫기</button></div>',
+  const bg=modal('<h3><svg class="wic" viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="19" height="11" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6.2 12h.01M17.8 12h.01"/></svg> 출금 일정</h3><div id="det">'+skelHTML(4)+'</div><div class="m-row"><button class="mbtn" data-x>닫기</button></div>',
     b=>{b.querySelector("[data-x]").onclick=()=>b.remove(); b.querySelector(".modal").classList.add("wide");});
   const det=bg.querySelector("#det");
   try{
@@ -3413,7 +3460,7 @@ async function openWxDay(idx){
           return '<div class="wxd-aq"><div class="k">'+label+'</div><div class="v num">'+(a==null?"—":a)+'<small>㎍/㎥</small></div><span class="gr '+gc+'">'+gt+'</span><div class="s">최고 '+(mx==null?"—":mx)+'</div></div>'; };
         aq='<div class="wxd-aqs">'+card("pm10","미세먼지","pm10")+card("pm2_5","초미세먼지","pm25")+'</div>';
       }
-    }else if(air===null&&cur<5){ aq='<div class="wxd-note">대기질 불러오는 중…</div>'; }
+    }else if(air===null&&cur<5){ aq='<div class="wxd-note"><span class="skel-l" role="status" aria-label="대기질 불러오는 중"></span></div>'; }
     const tile=(k,v,s)=>'<div class="wxd-t"><div class="k">'+k+'</div><div class="v num">'+v+'</div>'+(s?'<div class="s">'+s+'</div>':'')+'</div>';
     const uv=D.uv_index_max?D.uv_index_max[cur]:null, pps=D.precipitation_probability_max?D.precipitation_probability_max[cur]:null;
     b_body.innerHTML=
@@ -3510,7 +3557,7 @@ $("dash-edit").onclick=async()=>{
   $("dash-edit").textContent=editMode?"완료":"편집";
   drawHandles();
   if(!editMode){
-    try{await db.ref("hub/priv/prefs/widgetOrder").set(W_ORDER);toast("배치 저장됨");}catch(e){toast("저장 실패");}
+    try{await db.ref("hub/priv/prefs/widgetOrder").set(W_ORDER);toast("배치 저장됨",I_DONE);}catch(e){toast("저장 실패");}
   }
 };
 
@@ -3663,7 +3710,7 @@ async function loadGmail(){
         await gfetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/batchModify",
           {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids:ids.slice(i,i+1000),removeLabelIds:["UNREAD"]})});
       }
-      toast(ids.length.toLocaleString()+"통을 읽음으로 바꿨어요");
+      toast(ids.length.toLocaleString()+"통을 읽음으로 바꿨어요",I_DONE);
       /* Gmail은 일괄 변경이 목록 조회에 반영되기까지 몇 초 걸림 → 화면은 바로 읽음으로 바꾸고, 잠시 뒤 다시 불러와 맞춤 */
       const w=$("w-mail");
       w.querySelectorAll(".mailrow").forEach(row=>{
@@ -3759,7 +3806,7 @@ async function qSave(){
   const sel=$("q-cat"); if(sel&&sel.value)p.cat=sel.value;
   if(p.type!=="수입"&&!p.cat){toast("항목을 골라주세요");return;}
   if(!gtoken()){toast("구글 데이터 연결이 필요해요");return;}
-  $("q-save").disabled=true;
+  $("q-save").disabled=true; btnBusy($("q-save"),true);
   try{
     const d0=p.date||new Date();
     const fmt=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -3786,10 +3833,11 @@ async function qSave(){
         await gfetch(appendURL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({values:[["날짜","내용","금액","카테고리","구분"],...row]})});
       }else throw e;
     }
-    toast(p.inst>1?("할부 "+p.inst+"회차 기록 완료 · 총 "+p.amt.toLocaleString()+"원"):(refund?("환불 "+Math.abs(p.amt).toLocaleString()+"원 기록됨"):((p.type==="지출"?"지출":"수입")+" "+p.amt.toLocaleString()+"원 기록됨")));
+    toast(p.inst>1?("할부 "+p.inst+"회차 기록 완료 · 총 "+p.amt.toLocaleString()+"원"):(refund?("환불 "+Math.abs(p.amt).toLocaleString()+"원 기록됨"):((p.type==="지출"?"지출":"수입")+" "+p.amt.toLocaleString()+"원 기록됨")),I_DONE);
     $("q-in").value=""; $("q-prev").classList.add("hidden"); Q={amt:null}; qpopClose();
     dashLoaded=0; loadSheet().catch(()=>{});
   }catch(e){ toast("저장 실패: "+e.message); }
+  btnBusy($("q-save"),false);
   $("q-save").disabled=false;
 }
 
