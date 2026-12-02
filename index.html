@@ -2668,6 +2668,12 @@ function realEnd(e){const x=evEnd(e); return (e.end&&e.end.date)?new Date(x.getT
 function spanLbl(e,dd){const re=realEnd(e);
   if(re.getFullYear()===dd.getFullYear()&&re.getMonth()===dd.getMonth()&&re.getDate()===dd.getDate())return null;
   return (dd.getMonth()+1)+"/"+dd.getDate()+"~"+(re.getMonth()===dd.getMonth()?"":(re.getMonth()+1)+"/")+re.getDate();}
+/* 출금 일정 가르기: 주황 계열 색(colorId 4·6·11)이거나, 색 없이 제목에 "(N)"·"N만" 금액이 있는 일정.
+   생일(구글 생일 일정이거나 제목에 생일·생신)은 색이 같아도 금액을 적지 않았으면 출금이 아니다 */
+const WD_WARM=["4","6","11"];
+function wdAmt(s){ const m=(s||"").match(/\(\s*(\d+(?:\.\d+)?)\s*\)/)||(s||"").match(/(\d+(?:\.\d+)?)\s*만/); return m?Math.round(parseFloat(m[1])*10000):null; }
+function wdBday(e){ return (e.eventType==="birthday"||/생일|생신|birthday/i.test(e.summary||""))&&wdAmt(e.summary)==null; }
+function wdOf(e){ if(wdBday(e))return null; const amt=wdAmt(e.summary); return (WD_WARM.includes(e.colorId)||(amt!=null&&!e.colorId))?{e,amt}:null; }
 async function loadCalendar(){
   const now=new Date();
   const day0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
@@ -2678,7 +2684,7 @@ async function loadCalendar(){
   const evs=(d.items||[]).filter(e=>e.status!=="cancelled");
   /* 이번 주 위젯 */
   const weekEnd=new Date(now); weekEnd.setDate(weekEnd.getDate()+7);
-  const isWd=e=>["4","6","11"].includes(e.colorId)||(!e.colorId&&/\(\s*\d+(?:\.\d+)?\s*\)/.test(e.summary||""));
+  const isWd=e=>!wdBday(e)&&(WD_WARM.includes(e.colorId)||(!e.colorId&&/\(\s*\d+(?:\.\d+)?\s*\)/.test(e.summary||"")));
   const plain=evs.filter(e=>!isWd(e));
   /* 종일 이벤트 end.date는 exclusive — 끝난 다음날까지 살아남지 않게 경계 보정 */
   const evLive=e=>(e.end&&e.end.date)?evEnd(e)>day0:evEnd(e)>=day0;
@@ -2717,15 +2723,8 @@ async function loadCalendar(){
         has.add(d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())); });
     wgWeek(has,hsetW); }
   HD.ev=week.length; hdSync();
-  /* 출금: 이번 달 / 다음 달 페이저 (주황 colorId 4·6·11 + 괄호 금액) */
-  const WARM=["4","6","11"];
-  const parseAmt=s=>{const m=(s||"").match(/\(\s*(\d+(?:\.\d+)?)\s*\)/)||(s||"").match(/(\d+(?:\.\d+)?)\s*만/);return m?Math.round(parseFloat(m[1])*10000):null;};
-  const wdAll=evs.map(e=>{
-    const warm=WARM.includes(e.colorId);
-    const amt=parseAmt(e.summary);
-    if(warm||(amt!=null&&!e.colorId))return {e,amt};
-    return null;
-  }).filter(Boolean);
+  /* 출금: 이번 달 / 다음 달 페이저 (주황 colorId 4·6·11 + 괄호 금액, 금액 없는 생일은 뺀다 — wdOf) */
+  const wdAll=evs.map(wdOf).filter(Boolean);
   WD_PAGES=[0,1].map(off=>{
     const m0=new Date(now.getFullYear(),now.getMonth()+off,1);
     const m1=new Date(now.getFullYear(),now.getMonth()+off+1,1);
@@ -3224,11 +3223,7 @@ async function openWdDetail(){
     const now=new Date(), max=new Date(now.getTime()+95*86400000);
     const d=await gfetch("https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=250"
       +"&timeMin="+encodeURIComponent(now.toISOString())+"&timeMax="+encodeURIComponent(max.toISOString()));
-    const WARM=["4","6","11"];
-    const parseAmt=s=>{const m=(s||"").match(/\(\s*(\d+(?:\.\d+)?)\s*\)/)||(s||"").match(/(\d+(?:\.\d+)?)\s*만/);return m?Math.round(parseFloat(m[1])*10000):null;};
-    const rows=(d.items||[]).filter(e=>e.status!=="cancelled")
-      .map(e=>{const warm=WARM.includes(e.colorId);const amt=parseAmt(e.summary);
-        return (warm||(amt!=null&&!e.colorId))?{e,amt}:null;}).filter(Boolean);
+    const rows=(d.items||[]).filter(e=>e.status!=="cancelled").map(wdOf).filter(Boolean);
     if(!rows.length){det.innerHTML='<div class="w-empty">향후 3개월 출금 일정 없음</div>';return;}
     const byM={};
     rows.forEach(x=>{const dd=evDate(x.e);const k=dd.getFullYear()+"."+p2(dd.getMonth()+1);(byM[k]=byM[k]||[]).push(x);});
