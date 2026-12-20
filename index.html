@@ -496,22 +496,29 @@ a.mbtn{display:inline-flex; align-items:center; justify-content:center; text-dec
 .cpick{display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;}
 .cdot{width:26px; height:26px; border-radius:50%; border:2px solid transparent; padding:0; transition:transform var(--fast) var(--ease);}
 .cdot.on{border-color:var(--ink); transform:scale(1.12);}
-.dsun{color:var(--red);} .dsat{color:var(--sat);} .off{opacity:.5;} .more{color:var(--sub2); font-size:var(--fs-11);}
+.dsun{color:var(--red);} .dsat{color:var(--sat);} .off{opacity:.5;}
 /* 캘린더 모달 */
 .mnav{display:flex; align-items:center; justify-content:center; gap:var(--sp-4); margin-bottom:var(--sp-3); font-size:var(--fs-17); font-weight:800;}
 .mnav button{width:32px; height:32px; border-radius:50%; background:var(--fill); color:var(--sub);} .mnav button:hover{background:var(--fill2); color:var(--ink);}
-.mgrid{display:grid; grid-template-columns:repeat(7,1fr); gap:4px;}
-.mgrid .mh{text-align:center; font-size:var(--fs-11); font-weight:700; color:var(--sub2); padding-bottom:4px;}
-.mgrid .mh.sa,.mgrid .mh.dsat{color:var(--sat);} .mgrid .mh.su,.mgrid .mh.dsun{color:var(--red);}
-.mgrid .md.off{background:transparent; opacity:1;} .mgrid .dn2.dsat{color:var(--sat);} .mgrid .dn2.dsun{color:var(--red);}
-.mgrid .md{min-height:70px; padding:4px 8px; border-radius:var(--r-8); background:var(--fill); font-size:var(--fs-11); overflow:hidden;}
-.mgrid .md.dim{opacity:.35;} .mgrid .md.sa .dn2{color:var(--sat);} .mgrid .md.su .dn2,.mgrid .md.holi .dn2{color:var(--red);}
-.mgrid .md.today{background:var(--soft); outline:1px solid rgba(80,70,229,.4);}
-.mgrid .md[data-d]{cursor:pointer; transition:background var(--fast) var(--ease);} .mgrid .md[data-d]:not(.today):hover{background:var(--fill2);}
-.mgrid .md.sel{outline:2px solid var(--tint);}   /* 누른 날 — 아래 목록이 그 날 일정으로 바뀐다 */
-.mgrid .dn2{font-size:var(--fs-12); font-weight:700; margin-bottom:3px;}
-.mgrid .me{display:block; font-size:var(--fs-11); color:var(--ink); background:rgba(80,70,229,.12); border-radius:4px; padding:1px 4px; margin-bottom:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-.mgrid .me.wd{background:rgba(183,121,31,.16);} .mgrid .me.more{background:none; color:var(--sub2);}
+/* 월 달력 — 구글 캘린더 월 보기처럼: 주마다 줄을 긋고, 일정은 색을 꽉 채운 막대로 칸 폭 끝까지 쓴다 (글자는 "…" 없이 칸 끝에서 잘린다).
+   한 주(.mwk)가 격자 하나: 1행 날짜, 그 아래 막대 줄 --n개, 넘친 수(+N) 줄, 남는 높이. 날짜 칸(.md)은 모든 행에 걸쳐 깔리고 막대(.me)가 그 위에 놓인다 */
+.mgrid{--cal-ev:18px; --cal-min:3; border-bottom:1px solid var(--hair);}
+.mhr,.mwk{display:grid; grid-template-columns:repeat(7,minmax(0,1fr));}
+.mgrid .mh{text-align:center; font-size:var(--fs-11); font-weight:700; color:var(--sub2); padding-bottom:var(--sp-1);}
+.mgrid .mh.dsat{color:var(--sat);} .mgrid .mh.dsun{color:var(--red);}
+.mwk{grid-template-rows:24px repeat(var(--n),var(--cal-ev)) auto minmax(var(--sp-1),1fr); row-gap:2px; min-height:calc(32px + var(--cal-min) * (var(--cal-ev) + 2px)); border-top:1px solid var(--hair);}   /* 최소 높이 = 막대 --cal-min 줄이 들어가는 높이 */
+.mgrid .md{grid-row:1/-1; min-width:0; text-align:center;}
+.mgrid .md+.md{border-left:1px solid var(--hair);}
+.mgrid .md.off{opacity:1;}
+.mgrid .md[data-d]{cursor:pointer; transition:background var(--fast) var(--ease);} .mgrid .md[data-d]:hover{background:var(--fill);}
+.mgrid .md.sel,.mgrid .md.sel:hover{background:var(--soft);}   /* 누른 날 — 아래 목록이 그 날 일정으로 바뀐다 */
+.mgrid .dn2{display:inline-grid; place-items:center; width:22px; height:22px; margin-top:1px; border-radius:50%; font-size:var(--fs-12); font-weight:700; font-variant-numeric:tabular-nums;}
+.mgrid .dn2.dsat{color:var(--sat);} .mgrid .dn2.dsun{color:var(--red);}
+.mgrid .md.sel .dn2{box-shadow:inset 0 0 0 2px var(--tint);}
+.mgrid .md.today .dn2{background:var(--tint); color:#fff;}
+.mgrid .me{min-width:0; margin:0 1px; padding:0 3px; border-radius:4px; font-size:var(--fs-12); font-weight:600; line-height:var(--cal-ev); letter-spacing:-.02em; white-space:nowrap; overflow:hidden; pointer-events:none;}
+.mgrid .me.cl{margin-left:0; border-top-left-radius:0; border-bottom-left-radius:0;} .mgrid .me.cr{margin-right:0; border-top-right-radius:0; border-bottom-right-radius:0;}   /* 앞 주·뒤 주로 이어지는 막대는 그쪽 끝을 각지게 */
+.mgrid .mmore{padding:0 3px; font-size:var(--fs-11); font-weight:600; line-height:1.2; color:var(--sub2); text-align:left; pointer-events:none;}
 #det{margin-top:var(--sp-4);}
 /* 방문통계 */
 .chart{display:flex; align-items:flex-end; gap:4px; height:110px; margin:var(--sp-4) 0 8px;}
@@ -762,7 +769,7 @@ header.loading::after{content:""; position:fixed; z-index:70; left:0; top:0; hei
   .m-row{flex-direction:column;} .m-row .mbtn{width:100%; height:48px; font-size:var(--fs-15); margin:0 !important;}
   .m-row .mbtn.dismiss{order:99;}
   .chart-x>:nth-child(even){visibility:hidden;}
-  .mgrid .md{min-height:52px;}
+  .mgrid{--cal-ev:16px; --cal-min:2; margin:0 calc(-1 * var(--sp-5));} .mhr,.mwk{padding:0 var(--sp-1);} .mgrid .me{font-size:var(--fs-11);}   /* 달력은 시트 양끝까지 — 칸이 넓어야 일정 글자가 더 들어간다. 줄은 끝까지 긋고 막대만 4px 띄운다 */
   #toast{bottom:calc(96px + env(safe-area-inset-bottom,0px));}
 }
 @keyframes sheetIn{from{opacity:0; transform:translateY(24px);} to{opacity:1; transform:none;}}
@@ -2661,6 +2668,9 @@ const DAYS=["일","월","화","수","목","금","토"];
 function evDate(e){return new Date(e.start.dateTime||e.start.date+"T00:00:00");}
 const GCOLOR={"1":"#7986cb","2":"#33b679","3":"#8e24aa","4":"#e67c73","5":"#f6bf26","6":"#f4511e","7":"#039be5","8":"#616161","9":"#3f51b5","10":"#0b8043","11":"#d50000"};
 function evColor(e){return GCOLOR[e.colorId]||"#5046e5";}
+/* 색을 꽉 채운 막대 위의 글자색: 흰색과 먹색 가운데 대비가 큰 쪽 */
+function lumOf(c){const n=parseInt(c.slice(1),16), f=v=>{v/=255; return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);}; return .2126*f(n>>16)+.7152*f((n>>8)&255)+.0722*f(n&255);}
+function evInk(c){const L=lumOf(c)+.05; return 1.05/L>=L/(lumOf("#17171a")+.05)?"#fff":"#17171a";}
 function evEnd(e){return e.end?(e.end.dateTime?new Date(e.end.dateTime):new Date(e.end.date+"T00:00:00")):evDate(e);}
 /* 종일 일정의 end.date 는 마지막 날의 다음 날이다 — 실제 마지막 날로 되돌린다 */
 function realEnd(e){const x=evEnd(e); return (e.end&&e.end.date)?new Date(x.getTime()-86400000):x;}
@@ -3030,31 +3040,50 @@ async function openCalDetail(){
     det.innerHTML=skelHTML(4);
     let evs=[]; try{evs=await fetchMonth(y,m);}catch(e){det.innerHTML='<div class="w-empty">불러오기 실패</div>';return;}
     const hset=await ensureHoli(y,m);
-    const byDay={};
-    evs.forEach(e=>{
-      const s=e.start.dateTime?new Date(e.start.dateTime):new Date(e.start.date+"T00:00:00");
-      let en=e.end?(e.end.dateTime?new Date(e.end.dateTime):new Date(e.end.date+"T00:00:00")):new Date(s.getTime()+1);
-      const last=new Date(en.getTime()-1); /* 종료 경계 직전 = 마지막 포함일 */
-      let d=new Date(s.getFullYear(),s.getMonth(),s.getDate());
-      const stop=new Date(last.getFullYear(),last.getMonth(),last.getDate());
-      let guard=0;
-      while(d<=stop&&guard++<62){
-        if(d.getFullYear()===y&&d.getMonth()===m)(byDay[d.getDate()]=byDay[d.getDate()]||[]).push(e);
-        d.setDate(d.getDate()+1);
-      }
-    });
     const first=new Date(y,m,1).getDay(), days=new Date(y,m+1,0).getDate();
-    const today=new Date();
+    const today=new Date(), m0=new Date(y,m,1), m1=new Date(y,m,days);
+    /* 일정마다 이 달 안에서 걸치는 날 범위(a~b)를 구한다. 달 밖으로 이어지면 pre·post */
+    const byDay={}, items=[];
+    evs.forEach((e,i)=>{
+      const s=evDate(e), en=e.end?evEnd(e):new Date(s.getTime()+1);
+      const last=new Date(en.getTime()-1); /* 종료 경계 직전 = 마지막 포함일 */
+      const d0=new Date(s.getFullYear(),s.getMonth(),s.getDate());
+      let stop=new Date(last.getFullYear(),last.getMonth(),last.getDate()); if(stop<d0)stop=d0;
+      if(d0>m1||stop<m0)return;
+      const a=d0<m0?1:d0.getDate(), b=stop>m1?days:stop.getDate();
+      for(let k=a;k<=b;k++)(byDay[k]=byDay[k]||[]).push(e);
+      items.push({e,a,b,i,pre:d0<m0,post:stop>m1,all:!e.start.dateTime});
+    });
+    items.sort((p,q)=>p.a-q.a||(q.b-q.a)-(p.b-p.a)||(q.all-p.all)||p.i-q.i);   /* 먼저 시작한 일정, 긴 일정, 종일 일정 순으로 윗줄을 준다 */
+    const MAXL=4;   /* 한 칸에 보이는 막대 수 — 넘치면 +N */
     let cal='<div class="mnav"><button id="mprev" aria-label="이전 달"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b>'+y+"."+p2(m+1)+'</b><button id="mnext" aria-label="다음 달"><svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>';
-    cal+='<div class="mgrid">'+["일","월","화","수","목","금","토"].map((d,i)=>'<div class="mh'+(i===0?" dsun":(i===6?" dsat":""))+'">'+d+'</div>').join("");
-    for(let i=0;i<first;i++)cal+='<div class="md off"></div>';
-    for(let d=1;d<=days;d++){
-      const isT=today.getFullYear()===y&&today.getMonth()===m&&today.getDate()===d;
-      const list=(byDay[d]||[]);
-      const wcls=dayCls(new Date(y,m,d),hset);
-      cal+='<div class="md'+(isT?" today":"")+(wcls?" bg-"+wcls:"")+'" data-d="'+d+'" role="button" tabindex="0" aria-pressed="false" aria-label="'+(m+1)+"월 "+d+"일 "+DAYS[new Date(y,m,d).getDay()]+"요일, 일정 "+list.length+'건"><span class="dn2 '+wcls+'">'+d+'</span>'
-        +list.slice(0,2).map(e=>{const c=evColor(e);return '<span class="me" style="background:'+hexA(c,.2)+'">'+esc((e.summary||"").slice(0,7))+'</span>';}).join("")
-        +(list.length>2?'<span class="me more">+'+(list.length-2)+'</span>':"")+'</div>';
+    cal+='<div class="mgrid"><div class="mhr">'+["일","월","화","수","목","금","토"].map((d,i)=>'<div class="mh'+(i===0?" dsun":(i===6?" dsat":""))+'">'+d+'</div>').join("")+'</div>';
+    for(let w=0;w*7<first+days;w++){
+      const ws=w*7-first+1, lo=Math.max(ws,1), hi=Math.min(ws+6,days);   /* ws = 이 주 일요일 칸의 날짜 (첫 주는 1보다 작을 수 있다) */
+      /* 줄 배정: 여러 날 일정이 한 줄로 이어지도록, 걸치는 칸이 모두 빈 가장 윗줄에 놓는다 */
+      const occ=[], segs=[];
+      items.forEach(it=>{
+        if(it.b<lo||it.a>hi)return;
+        const sa=Math.max(it.a,lo), sb=Math.min(it.b,hi), c0=sa-ws, c1=sb-ws;
+        let l=0; for(;;l++){ const row=occ[l]=occ[l]||[]; let free=true; for(let c=c0;c<=c1;c++)if(row[c]){free=false;break;} if(free){ for(let c=c0;c<=c1;c++)row[c]=1; break; } }
+        segs.push({it,c0,c1,l,cl:it.pre||it.a<sa,cr:it.post||it.b>sb});
+      });
+      const n=Math.max(1,Math.min(occ.length,MAXL)), over=[0,0,0,0,0,0,0];
+      let wk="", bars="";
+      for(let c=0;c<7;c++){
+        const d=ws+c;
+        if(d<1||d>days){ wk+='<div class="md off" style="grid-column:'+(c+1)+'"></div>'; continue; }   /* 칸마다 열을 적는다 — 안 적으면 막대가 먼저 자리를 잡아 칸이 밀려난다 */
+        const isT=today.getFullYear()===y&&today.getMonth()===m&&today.getDate()===d;
+        const wcls=dayCls(new Date(y,m,d),hset);
+        wk+='<div class="md'+(isT?" today":"")+'" data-d="'+d+'" style="grid-column:'+(c+1)+'" role="button" tabindex="0" aria-pressed="false" aria-label="'+(m+1)+"월 "+d+"일 "+DAYS[new Date(y,m,d).getDay()]+"요일, 일정 "+(byDay[d]||[]).length+'건"><span class="dn2 '+wcls+'">'+d+'</span></div>';
+      }
+      segs.forEach(g=>{
+        if(g.l>=MAXL){ for(let c=g.c0;c<=g.c1;c++)over[c]++; return; }
+        const col=evColor(g.it.e);
+        bars+='<span class="me'+(g.cl?" cl":"")+(g.cr?" cr":"")+'" aria-hidden="true" style="grid-column:'+(g.c0+1)+"/span "+(g.c1-g.c0+1)+";grid-row:"+(g.l+2)+";background:"+col+";color:"+evInk(col)+'">'+esc(g.it.e.summary||"")+'</span>';
+      });
+      over.forEach((k,c)=>{ if(k)bars+='<span class="mmore" aria-hidden="true" style="grid-column:'+(c+1)+";grid-row:"+(n+2)+'">+'+k+'</span>'; });
+      cal+='<div class="mwk" style="--n:'+n+'">'+wk+bars+'</div>';
     }
     cal+='</div><div id="mlist"></div>';
     det.innerHTML=cal;
