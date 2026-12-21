@@ -769,7 +769,7 @@ header.loading::after{content:""; position:fixed; z-index:70; left:0; top:0; hei
   .m-row{flex-direction:column;} .m-row .mbtn{width:100%; height:48px; font-size:var(--fs-15); margin:0 !important;}
   .m-row .mbtn.dismiss{order:99;}
   .chart-x>:nth-child(even){visibility:hidden;}
-  .mgrid{--cal-ev:16px; --cal-min:2; margin:0 calc(-1 * var(--sp-5));} .mhr,.mwk{padding:0 var(--sp-1);} .mgrid .me{font-size:var(--fs-11);}   /* 달력은 시트 양끝까지 — 칸이 넓어야 일정 글자가 더 들어간다. 줄은 끝까지 긋고 막대만 4px 띄운다 */
+  .mgrid{--cal-ev:16px; --cal-min:1; margin:0 calc(-1 * var(--sp-5));} .mhr,.mwk{padding:0 var(--sp-1);} .mgrid .me{font-size:var(--fs-11);}   /* 달력은 시트 양끝까지 — 칸이 넓어야 일정 글자가 더 들어간다. 줄은 끝까지 긋고 막대만 4px 띄운다 */
   #toast{bottom:calc(96px + env(safe-area-inset-bottom,0px));}
 }
 @keyframes sheetIn{from{opacity:0; transform:translateY(24px);} to{opacity:1; transform:none;}}
@@ -3009,7 +3009,7 @@ async function ensureHoli(y,m){
     const cid=encodeURIComponent("ko.south_korea#holiday@group.v.calendar.google.com");
     const d=await gfetch("https://www.googleapis.com/calendar/v3/calendars/"+cid+"/events?singleEvents=true"
       +"&timeMin="+encodeURIComponent(t0.toISOString())+"&timeMax="+encodeURIComponent(t1.toISOString()));
-    HOLI[key]=new Set((d.items||[]).filter(e=>e.start&&e.start.date).map(e=>e.start.date));
+    HOLI[key]=new Set((d.items||[]).filter(e=>e.start&&e.start.date&&!/^(기념일|Observance)/.test(e.description||"")).map(e=>e.start.date));   /* 쉬는 날만 센다 — 구글은 이 캘린더에 크리스마스 이브 같은 기념일도 넣고 설명 첫머리에 "공휴일"·"기념일"을 적는다 */
   }catch(e){ HOLI[key]=new Set(); }
   return HOLI[key];
 }
@@ -3018,6 +3018,20 @@ function dayCls(dd,hset){
   if(dd.getDay()===6)return "dsat";
   if(dd.getDay()===0||(hset&&hset.has(iso)))return "dsun";
   return "";
+}
+
+/* 시트 본문(.m-body) 안에서 el이 다 보이도록 내린다 — 끝이 보일 만큼만, el의 머리가 위로 넘어가지는 않게.
+   scrollIntoView의 smooth에 기대지 않고 scrollTop을 직접 옮긴다 (12.21 아이폰 화면에서 날짜를 눌러도 목록이 올라오지 않았다) */
+function revealIn(el){
+  const sc=el.closest(".m-body"); if(!sc)return;
+  const r=el.getBoundingClientRect(), v=sc.getBoundingClientRect(), pad=parseFloat(getComputedStyle(sc).paddingBottom)||0;
+  const d=r.bottom+pad>v.bottom?Math.min(r.bottom+pad-v.bottom,r.top-v.top):(r.top<v.top?r.top-v.top:0);
+  if(Math.abs(d)<1)return;
+  const from=sc.scrollTop;
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches){ sc.scrollTop=from+d; return; }
+  const st=performance.now(), dur=260;
+  const tick=t=>{ const p=Math.min(1,(t-st)/dur), e=1-Math.pow(1-p,3); sc.scrollTop=from+d*e; if(p<1)requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
 }
 
 /* ---- 상세: 캘린더 월별 ---- */
@@ -3039,6 +3053,7 @@ async function openCalDetail(){
     const y=calMonth.getFullYear(), m=calMonth.getMonth();
     det.innerHTML=skelHTML(4);
     let evs=[]; try{evs=await fetchMonth(y,m);}catch(e){det.innerHTML='<div class="w-empty">불러오기 실패</div>';return;}
+    evs=evs.filter(e=>!wdOf(e));   /* 출금 일정은 달력과 아래 목록에서 뺀다 — 홈의 출금 위젯과 출금 창이 따로 보여 준다 */
     const hset=await ensureHoli(y,m);
     const first=new Date(y,m,1).getDay(), days=new Date(y,m+1,0).getDate();
     const today=new Date(), m0=new Date(y,m,1), m1=new Date(y,m,days);
@@ -3113,7 +3128,7 @@ async function openCalDetail(){
       }
       const box=det.querySelector("#mlist"); box.innerHTML=h;
       const back=box.querySelector("#mback"); if(back)back.onclick=()=>{ sel=null; drawList(); };
-      if(scroll&&sel!=null)box.scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});   /* 목록이 화면 아래로 밀려 있으면 보이게 */
+      if(scroll&&sel!=null)revealIn(box);   /* 목록이 화면 아래로 밀려 있으면 보이게 */
     }
     const pick=c=>{ const d=+c.dataset.d; sel=sel===d?null:d; drawList(true); };
     const grid=det.querySelector(".mgrid");
