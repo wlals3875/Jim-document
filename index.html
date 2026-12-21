@@ -208,7 +208,7 @@ body:not(.is-master) .td-foot{display:none;}
 .qp1 .qd{flex:1; min-width:0; color:var(--sub); font-size:var(--fs-13); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .qp2{display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px;}   /* 첫 줄: 지출·수입·환불, 둘째 줄: 항목과 할부 (버튼이 셋이라 한 줄에 다 넣으면 폰에서 밀린다) */
 .qp2 .tsel{grid-column:1/-1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr));}
-.qp2 #q-cat{width:100%; min-width:0;} .qp2 #q-cat:last-child{grid-column:1/-1;}
+.qp2 #q-cat{width:100%; min-width:0;}
 .tsel{display:inline-flex; gap:2px; padding:2px; border-radius:var(--r-8); background:var(--fill2);}
 .tsel button{height:28px; padding:0 var(--sp-3); border-radius:6px; color:var(--sub); font-size:var(--fs-12); font-weight:700; transition:background var(--fast) var(--ease), color var(--fast) var(--ease);}
 .tsel button.on{background:var(--card); color:var(--ink); box-shadow:0 1px 2px rgba(23,23,26,.14);}
@@ -3783,7 +3783,7 @@ async function loadGmail(){
 
 
 /* ---- 빠른 입력 ---- */
-let Q={amt:null,desc:"",cat:null,type:"지출"};
+let Q={amt:null};
 function qParse(s){
   s=s.trim(); if(!s)return null;
   let date=null;
@@ -3809,39 +3809,45 @@ function qParse(s){
   return {amt:Math.round(amt),desc,cat,type,date,inst};
 }
 const INST_OPTS=Array.from({length:24},(_,i)=>i+1);   /* 일시불(1)부터 24개월까지 한 달 단위 */
+/* 총액을 n회로 나눈 회차 금액 (마지막 회차에 잔차 보정). 절댓값으로 나눈 뒤 부호를 붙인다 —
+   Math.round는 음수의 .5를 0 쪽으로 올려서, 환불(음수)을 그냥 나누면 같은 금액·개월의 지출과 회차마다 1원씩 어긋난다 */
+function instSplit(amt,n){
+  const sg=amt<0?-1:1, a=Math.abs(amt), per=Math.round(a/n);
+  return Array.from({length:n},(_,i)=>sg*(i===n-1?a-per*(n-1):per));
+}
 $("q-in").addEventListener("input",()=>{
-  const p=qParse($("q-in").value);
-  const keep={type:Q&&Q.type, inst:Q&&Q.inst, cat:Q&&Q.cat};
-  Q=p?Object.assign({},p):{amt:null};   /* p 참조 공유 금지 — keep 복원이 p를 오염하지 않게 */
-  if(keep.type)Q.type=keep.type;
-  if(keep.inst)Q.inst=keep.inst;
-  if(keep.cat)Q.cat=keep.cat;
+  const v=$("q-in").value, p=qParse(v);
+  /* 버튼·선택 칸으로 직접 고른 값(tsel 종류, isel 할부, csel 항목)만 이어 가고, 입력 칸을 다 지우면 그것도 버린다.
+     예전에는 글에서 읽은 값까지 붙잡아서 (1) "11/20 …"처럼 숫자로 시작하는 글은 첫 글자에서 지출로 굳어 뒤에 적은 "환불"·"수입"이 먹지 않았고
+     (2) "5개월"이나 처음 짐작한 항목이 글을 지우고 다른 것을 적어도 남았다 (12.21) */
+  const pick=v.trim()?{tsel:Q.tsel, isel:Q.isel, csel:Q.csel}:{};
+  Q=Object.assign(p?Object.assign({},p):{amt:null},pick);   /* p 참조 공유 금지 */
   $("q-save").disabled=!p;
   const pv=$("q-prev");
   if(!p){pv.classList.add("hidden");return;}
   pv.classList.remove("hidden");
-  const type=Q.type||p.type, refund=type==="환불";
-  const inst=refund?1:(p.inst>1?p.inst:(Q.inst||1));   /* 텍스트 문법 우선, 없으면 셀렉트. 환불은 한 번에 */
+  const type=Q.tsel||p.type, refund=type==="환불";
+  const inst=p.inst>1?p.inst:(Q.isel||1);   /* 텍스트 문법 우선, 없으면 셀렉트. 환불도 개월을 고를 수 있다 — 할부로 산 것을 같은 개월로 되돌리려고 (12.21) */
   pv.innerHTML='<div class="qp1"><span class="amt">'+(refund?-Math.abs(p.amt):p.amt).toLocaleString()+'원</span>'
     +(p.date?'<span class="qdate">'+(p.date.getMonth()+1)+"/"+p.date.getDate()+'</span>':"")
-    +(inst>1?'<span class="qdate">'+inst+'회 · 회당 '+Math.round(p.amt/inst).toLocaleString()+'원</span>':"")
+    +(inst>1?'<span class="qdate">'+inst+'회 · 회당 '+instSplit(refund?-Math.abs(p.amt):p.amt,inst)[0].toLocaleString()+'원</span>':"")
     +'<span class="qd">'+esc(p.desc)+'</span></div>'
     +'<div class="qp2"><span class="tsel"><button data-t="지출" class="'+(type==="지출"?"on":"")+'">지출</button><button data-t="수입" class="'+(type==="수입"?"on":"")+'">수입</button><button data-t="환불" class="'+(refund?"on":"")+'">환불</button></span>'
-    +(type!=="수입"?'<select id="q-cat">'+((p.cat||Q.cat)?"":'<option selected value="">항목 선택</option>')+catOptions(Q.cat||p.cat)+'</select>':"")
-    +(type==="지출"?'<select id="q-inst">'+(INST_OPTS.includes(inst)?INST_OPTS:[...INST_OPTS,inst]).map(n=>'<option value="'+n+'"'+(n===inst?" selected":"")+'>'+(n===1?"일시불":n+"개월")+"</option>").join("")+'</select>':"")+'</div>';
-  pv.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{Q.type=b.dataset.t;$("q-in").dispatchEvent(new Event("input"));});
-  const qc=pv.querySelector("#q-cat"); if(qc)qc.onchange=()=>{Q.cat=qc.value;};
-  const qs=pv.querySelector("#q-inst"); if(qs)qs.onchange=()=>{Q.inst=+qs.value;$("q-in").dispatchEvent(new Event("input"));};
+    +(type!=="수입"?'<select id="q-cat">'+((Q.csel||p.cat)?"":'<option selected value="">항목 선택</option>')+catOptions(Q.csel||p.cat)+'</select>':"")
+    +(type!=="수입"?'<select id="q-inst">'+(INST_OPTS.includes(inst)?INST_OPTS:[...INST_OPTS,inst]).map(n=>'<option value="'+n+'"'+(n===inst?" selected":"")+'>'+(n===1?"일시불":n+"개월")+"</option>").join("")+'</select>':"")+'</div>';
+  pv.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{Q.tsel=b.dataset.t;$("q-in").dispatchEvent(new Event("input"));});
+  const qc=pv.querySelector("#q-cat"); if(qc)qc.onchange=()=>{Q.csel=qc.value;};
+  const qs=pv.querySelector("#q-inst"); if(qs)qs.onchange=()=>{Q.isel=+qs.value;$("q-in").dispatchEvent(new Event("input"));};
 });
 $("q-in").addEventListener("keydown",e=>{if(e.key==="Enter"&&!$("q-save").disabled)qSave();});
 $("q-save").onclick=qSave;
 async function qSave(){
   const p=qParse($("q-in").value); if(!p)return;
   if(Math.abs(p.amt)>=10000000&&!await ask(p.amt.toLocaleString()+"원 — 금액이 맞나요?",{title:"금액 확인",ok:"맞아요"}))return;
-  if(Q.type)p.type=Q.type;
+  if(Q.tsel)p.type=Q.tsel;
   const refund=p.type==="환불";
-  if(refund){ p.amt=-Math.abs(p.amt); p.inst=1; if(!/환불|조정|정산/.test(p.desc))p.desc+=" 환불"; }
-  else if(p.inst<=1&&Q.inst>1)p.inst=Q.inst;
+  if(refund){ p.amt=-Math.abs(p.amt); if(!/환불|조정|정산/.test(p.desc))p.desc+=" 환불"; }
+  if(p.inst<=1&&Q.isel>1)p.inst=Q.isel;
   const sel=$("q-cat"); if(sel&&sel.value)p.cat=sel.value;
   if(p.type!=="수입"&&!p.cat){toast("항목을 골라주세요");return;}
   if(!gtoken()){toast("구글 데이터 연결이 필요해요");return;}
@@ -3849,14 +3855,14 @@ async function qSave(){
   try{
     const d0=p.date||new Date();
     const fmt=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-    /* 회차 전개 (단건이면 1개) — 첫 회차만 결제한 날짜, 2회차부터는 그 달 1일로 적는다(사용자 요청). 마지막 회차에 잔차 보정 */
+    /* 회차 전개 (단건이면 1개) — 첫 회차만 결제한 날짜, 2회차부터는 그 달 1일로 적는다(사용자 요청). 마지막 회차에 잔차 보정.
+       환불도 같은 규칙이라, 산 날짜와 개월을 똑같이 적으면 달마다 지출과 맞아떨어져 0이 된다 */
     const insts=[];
     if(p.inst>1){
-      const per=Math.round(p.amt/p.inst);
-      for(let i=0;i<p.inst;i++){
+      instSplit(p.amt,p.inst).forEach((amt,i)=>{
         const d=i===0?d0:new Date(d0.getFullYear(),d0.getMonth()+i,1);
-        insts.push({d,desc:p.desc+" ("+(i+1)+"/"+p.inst+")",amt:i===p.inst-1?p.amt-per*(p.inst-1):per});
-      }
+        insts.push({d,desc:p.desc+" ("+(i+1)+"/"+p.inst+")",amt});
+      });
     }else insts.push({d:d0,desc:p.desc,amt:p.amt});
     /* 기록은 입력로그에만 한다. Details의 지출 칸은 26.11부터 입력로그를 달·항목별로 합산하는 함수(SUMIFS)라서,
        할부 회차도 각자 그 달에 저절로 잡힌다. 예전처럼 칸에 직접 더하면 두 번 잡히므로 Details에는 쓰지 않는다. */
@@ -3872,7 +3878,7 @@ async function qSave(){
         await gfetch(appendURL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({values:[["날짜","내용","금액","카테고리","구분"],...row]})});
       }else throw e;
     }
-    toast(p.inst>1?("할부 "+p.inst+"회차 기록 완료 · 총 "+p.amt.toLocaleString()+"원"):(refund?("환불 "+Math.abs(p.amt).toLocaleString()+"원 기록됨"):((p.type==="지출"?"지출":"수입")+" "+p.amt.toLocaleString()+"원 기록됨")),I_DONE);
+    toast(p.inst>1?((refund?"환불 ":"할부 ")+p.inst+"회차 기록 완료 · 총 "+(refund?Math.abs(p.amt):p.amt).toLocaleString()+"원"):(refund?("환불 "+Math.abs(p.amt).toLocaleString()+"원 기록됨"):((p.type==="지출"?"지출":"수입")+" "+p.amt.toLocaleString()+"원 기록됨")),I_DONE);
     $("q-in").value=""; $("q-prev").classList.add("hidden"); Q={amt:null}; qpopClose();
     dashLoaded=0; loadSheet().catch(()=>{});
   }catch(e){ toast("저장 실패: "+e.message); }
