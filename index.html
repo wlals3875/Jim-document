@@ -1098,12 +1098,19 @@ const fmtTime=ts=>{const d=new Date(ts);return fmtDate(ts)+" "+String(d.getHours
 const GOOGLE_CLIENT_ID="210701764992-a0omjn0iam90jm3v05te26nq6fajd1ff.apps.googleusercontent.com";
 let ONE_TAP_SKIP=false;   /* 구글 리다이렉트에서 막 돌아온 경우 원탭을 띄우지 않음 */
 let SIGNING=false;   /* 돌아온 토큰으로 로그인하는 중: 첫 null 콜백에서 게이트를 되살리지 않음 */
+/* 구글에서 돌아오는 주소는 허브 첫 주소로 고정이라 ?d=문서ID 가 떨어진다. 보던 문서 ID를 state 에 실어 보냈다가 돌아와서 되살린다 */
+const DOC_ID_RE=/^[\w-]{1,100}$/;
+function oauthState(pwa){
+  let d=DEEP; try{ d=d||new URLSearchParams(location.search).get("d"); }catch(e){}
+  return (pwa?"pwa":"")+(d&&DOC_ID_RE.test(d)?"~"+d:"");
+}
 function googleDirectRedirect(){
   /* 웹앱(iOS standalone)에서 Firebase 리다이렉트가 저장소 파티셔닝에 막히므로
      구글과 직접 왕복 후 ID 토큰으로 Firebase에 로그인 */
   const nonce=Math.random().toString(36).slice(2)+Date.now().toString(36);
   const redirect="https://wlals3875.github.io/Jim-document/"; /* 콘솔 등록값과 정확히 일치해야 함 */
   const standalone=(navigator.standalone===true)||matchMedia("(display-mode: standalone)").matches;
+  const st=oauthState(standalone);
   document.documentElement.classList.add("authbusy"); $("gate-busy").classList.add("can-cancel");
   location.href="https://accounts.google.com/o/oauth2/v2/auth"
     +"?client_id="+encodeURIComponent(GOOGLE_CLIENT_ID)
@@ -1111,7 +1118,7 @@ function googleDirectRedirect(){
     +"&response_type=id_token"
     +"&scope="+encodeURIComponent("openid email profile")
     +"&nonce="+nonce
-    +(standalone?"&state=pwa":"")
+    +(st?"&state="+encodeURIComponent(st):"")
     +"&prompt=select_account";
 }
 $("gate-busy-x").onclick=()=>{ $("gate-busy").classList.remove("can-cancel"); authReady(); };
@@ -1120,7 +1127,11 @@ $("gate-busy-x").onclick=()=>{ $("gate-busy").classList.remove("can-cancel"); au
   if(!location.hash)return;
   const p=new URLSearchParams(location.hash.slice(1));
   const idt=p.get("id_token"), err=p.get("error"), at=p.get("access_token"), exp=p.get("expires_in");
-  if(idt||err||at)history.replaceState(null,"",location.pathname+location.search);
+  if(idt||err||at){
+    history.replaceState(null,"",location.pathname+location.search);
+    const st=p.get("state")||"", i=st.indexOf("~"), d=i>-1?st.slice(i+1):"";
+    if(!DEEP&&DOC_ID_RE.test(d)){ DEEP=d; docUrl(d); }   /* 떠나기 전에 보던 문서: 주소와 딥링크를 되살린다 */
+  }
   if(err){
     let silent=false; try{silent=!!sessionStorage.getItem("gsilent");}catch(e){}
     if(!(silent&&/interaction_required|login_required|consent_required|immediate_failed/.test(err)))toast("로그인 취소/실패: "+err);
@@ -2548,6 +2559,7 @@ function gtoken(){
 }
 function connectGoogle(silent){
   const redirect="https://wlals3875.github.io/Jim-document/";
+  const st=oauthState(false);
   location.href="https://accounts.google.com/o/oauth2/v2/auth"
     +"?client_id="+encodeURIComponent(GOOGLE_CLIENT_ID)
     +"&redirect_uri="+encodeURIComponent(redirect)
@@ -2555,6 +2567,7 @@ function connectGoogle(silent){
     +"&scope="+encodeURIComponent("openid email profile "+GSCOPES)
     +"&include_granted_scopes=true"
     +"&login_hint="+encodeURIComponent(MASTER_EMAIL)
+    +(st?"&state="+encodeURIComponent(st):"")
     +(silent?"&prompt=none":"");
 }
 let BUSY=0;
