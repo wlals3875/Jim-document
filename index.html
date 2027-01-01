@@ -38,7 +38,7 @@ if(navigator.standalone===true&&!/[?&]p=/.test(location.search))c.add("iosapp");
   --r-8:8px; --r-12:12px; --r-16:16px; --r-24:24px; --r-26:26px;
   --m-x:32px;   /* 모달 닫기 버튼 지름 — .m-head 오른쪽 여백 계산에 사용 */
   --rail:76px;  /* 넓은 화면 왼쪽 줄 폭 */
-  --edge:40px;  /* 아이폰 홈 화면 앱: 맨 위에서 윗줄을 iOS 흐림 구간(상태 표시줄 아래 40pt쯤) 밑으로 내려 두는 여유 */
+  --edge:24px;  /* 아이폰 홈 화면 앱: 맨 위에서 윗줄을 iOS 흐림 구간(상태 표시줄 아래 40pt쯤) 밑으로 내려 두는 여유. 윗줄 자체 여백 16px과 합쳐 40px */
   --ease:cubic-bezier(.32,.72,0,1); --fast:.18s; --base:.26s; --sheet-t:.32s;
 }
 *{box-sizing:border-box; margin:0; padding:0;}
