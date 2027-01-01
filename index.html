@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <script>try{(function(){var c=document.documentElement.classList,hs=location.hash,sa=navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;
 if(hs.indexOf("id_token=")>-1){ c.add("authbusy"); if(hs.indexOf("state=pwa")>-1&&!sa)c.add("handoff"); }
-else if(localStorage.getItem("hub-login-at"))c.add("authwait");})();}catch(e){}</script>
-<meta name="theme-color" content="#f4f3ef">
+else if(localStorage.getItem("hub-login-at"))c.add("authwait");
+if(navigator.standalone===true&&!/[?&]p=/.test(location.search))c.add("iosapp");})();}catch(e){}</script>
+<meta name="theme-color" content="#f1f2f6">
 <title>JimStorage</title>
 <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAFFUlEQVR4AeybMWwURxiFx7biRIoQsOsqHZJPFFlsAQVSogi6KAVBqUgBUiRSpyGUVJSEJjVIkUgRqohQROlAUSJRALJxgy4SXSrbEKFIiSNyed/ezmXvvNztjGfs9Rpr3s3s7vz/vvd2Zu5uTp42Nf96vd7+Xq93TrguPBDWhaYUuMAJbnDcX1OWmWiAFC4I15XwuXBTuCAcEw4KTSlwgRPc4PgczsLCJIJjDVCCr5RgSSCxql1V4LxUaHgl8UoDFHREeKCoi8JuLxfRIhypErLJAHX8QB3vCQwpVa0oaLlXaBsSNGSAOuDSbfVgTqlqVUHT7ULjQNiQATr7jUBHVa0saEPjQNzAADnDgsdQGVxsaeNYoTWXlxugE7xdtGHBy0XVeGFhRPPgc8AXNYLa1iXXPK2nz6cm3jPbJnCSngtoZwqcntRz3PX1tZcmFMbdJ9K10xhwyif5b0/+Mfd//cvc/yUcfvzhTwPI7cPJI+YUBhx1DYRg98mGWV996Rpaqz+5MZeRVSvAv9NRDDjkEm/Fu8T49MXcrkaZT6xDzCEM4MNB7ZiunrztnMzNmBPvv2U++vjtYOgcnrXp8xEWehQMkvcbBzGg3/R4TdMZk6QzHpGvDpk//IbBWNujG3kUOBkw+jQga4mGrDsyweZjKth2jNrJgBgEdjpnIw1I0rDTapzJjTQAwiysHS2ILLIcx0JjDUDwvNaCJI07GhptACbExrYZsLK8YS5fWsvxyYe/m1Ag561vX3j7tC0GQPLypVWzsvx3Dm+2FYHk/O7mC+NrQnQDIAbJCu5BT2ECo8w1aVQDEA8xSypbeNNcuToXDJ+e32dT5/UtjYS84fAS1YAyD8heuZqabGE2GM6e25ebae/jM9KiGlB++pZk6BpDyzldp0FUA8rE3tXwLx83pR3VgKwkOtPQb4roMo+4BizOmv7cnyvfc1vbk24W1QAWKeDz9Pnqze4TmCRiK9ejGrAVYmy2drX7tKZd563kmRTbSAN4+pb46w0R60Sk2mkEJOnwV9PykwrJb33135DpxuZyMoBM5Q1L5imLFEaEAvmY+9wLdLQpQh0LzgaUNywhBVmMCAXykdcimXOmaENr1c7Zk3TGxH4qljn3SdLhaWevhaqdDeDG89qq6mhoJvphhOOQICdgL3Be9wmZuyqXlwEkgtyJ98L+KsRGKDlBksZ98mgA3gYQ3AZENYCvpmyKNNmoqAawD8ieABugTTUhqgFl0YyG8nFT2ttmQFMEj/KIakBW2hDx2bAcJVt1PLrGZI4bL1ENOFvatWXDcpRslSCXc0yrlaUNl5BNfTHg2aazgU7wNLLSKLALIotiCLDIYqyly+6Tbdesn2HA05qdvboxCsomeCWpEYR4dp9qdC13eYoBj8pnQrczzUl+D4Bg6NzkyzTCyO0hnvBHGHCXVmxA8Puf3jEg5K9DmEtuT/53MeCOZ7B3WKZREQreJPqBd6anpqb+UPuGsNfKjSlpZwQg/Gte9hhyzbkBcmJZ4q8Je6VcKzQP/l/A6MSXUv9QaHt5WGjNdeYjIG/1Xz5TFe2DkXLvdEEbGgc8hgyQM4915YxAR1WtKmg6U2gcCBsygLPq8LPqk0KbpgNaThbaJO3/sskALqnjY+G42m1YGFnwjksPo1uShkulAbaLglgYF3W8Gz8nwHmx0CAJ1WWsAYQowbLwudoHhPMCiRlSzCkd7mwp7g4XOMENjgfgLPD2XnSprv4DAAD//97CHPgAAAAGSURBVAMAXb1djKmYPUAAAAAASUVORK5CYII=">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
@@ -29,7 +30,7 @@ else if(localStorage.getItem("hub-login-at"))c.add("authwait");})();}catch(e){}<
   --tint:#5046e5; --soft:#eceaff;
   --red:#d93025; --sat:#2563eb; --gold:#b7791f;
   --fill:rgba(23,23,26,.05); --fill2:rgba(23,23,26,.09); --hair:rgba(23,23,26,.08); --hair2:rgba(23,23,26,.14);
-  --bg:#f4f3ef; --card:#fff; --hero:#17171a; --sheet:#fff;
+  --bg:#f1f2f6; --card:#fff; --hero:#17171a; --sheet:#fff;
   --pop:0 2px 6px rgba(23,23,26,.08), 0 16px 48px rgba(23,23,26,.18);
   /* 간격 · 타이포 · 라디우스 · 모션 */
   --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-8:32px;
@@ -37,6 +38,7 @@ else if(localStorage.getItem("hub-login-at"))c.add("authwait");})();}catch(e){}<
   --r-8:8px; --r-12:12px; --r-16:16px; --r-24:24px; --r-26:26px;
   --m-x:32px;   /* 모달 닫기 버튼 지름 — .m-head 오른쪽 여백 계산에 사용 */
   --rail:76px;  /* 넓은 화면 왼쪽 줄 폭 */
+  --edge:12px;  /* 아이폰 홈 화면 앱 맨 위 띠가 상태 표시줄 아래로 더 내려오는 높이 (10px 이하면 iOS가 띠로 보지 않는다) */
   --ease:cubic-bezier(.32,.72,0,1); --fast:.18s; --base:.26s; --sheet-t:.32s;
 }
 *{box-sizing:border-box; margin:0; padding:0;}
@@ -95,6 +97,11 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none; bo
 
 /* ── 윗줄: 인사말 · 검색 · 상태 (시안 C) ── */
 header{position:relative; padding-top:env(safe-area-inset-top,0);}   /* z-index를 주면 쌓임 맥락이 생겨, 왼쪽 줄 아래에 고정한 아바타가 줄 배경 뒤로 숨는다 */
+/* 아이폰 홈 화면 앱: iOS가 상태 표시줄 아래 40pt쯤에 흐림을 입혀 윗줄 글씨가 번져 보인다.
+   맨 위에 화면 폭을 다 채운 불투명 고정 띠가 있으면 흐림 대신 단색으로 바뀐다. 띠를 못 찾을 수 있어 pointer-events:none 은 주지 않는다 */
+#topedge{display:none;}
+html.iosapp #topedge{display:block; position:fixed; z-index:1000; left:0; right:0; top:0; height:calc(env(safe-area-inset-top,0px) + var(--edge)); background:var(--bg);}
+html.iosapp header.loading::after{top:calc(env(safe-area-inset-top,0px) + var(--edge));}   /* 진행 줄은 띠 바로 아래로 */
 header .hbar{max-width:1400px; margin:0 auto; padding:var(--sp-6) var(--sp-6) var(--sp-5); display:flex; align-items:center; gap:var(--sp-3);}
 .greet{min-width:0; margin-right:auto;}
 .greet h1{font-size:var(--fs-28); font-weight:800; letter-spacing:-.03em; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
@@ -121,7 +128,7 @@ header.loading #dash-refresh svg{animation:spin .9s var(--ease) infinite;}   /* 
 body.editing #dash-edit{display:inline-flex; background:var(--tint); border-color:var(--tint); color:#fff;} body.editing #dash-more,body.editing #dash-refresh{display:none;}
 body:not(.is-master) #dash-acts,body[data-view="docs"] #dash-acts{display:none;}
 /* 프로필: 아바타 둘레에 뱃지 색 테두리, 아래에 역할 이름표. 넓은 화면에서는 왼쪽 줄 맨 아래에 고정한다 */
-header .who{position:fixed; z-index:61; left:0; bottom:var(--sp-4); width:var(--rail); display:flex; flex-direction:column; align-items:center; gap:var(--sp-2); --bc:var(--tint); --who-bg:#fbfaf7;}
+header .who{position:fixed; z-index:61; left:0; bottom:var(--sp-4); width:var(--rail); display:flex; flex-direction:column; align-items:center; gap:var(--sp-2); --bc:var(--tint); --who-bg:#f9fafc;}
 header .who.vip{--bc:#ff9ec7;} header .who.plain{--bc:var(--sub2);}
 header .who .un{display:none;}
 header .who .avatar{box-shadow:0 0 0 2px var(--who-bg), 0 0 0 4px var(--bc);}
@@ -186,7 +193,7 @@ body:not(.is-master) .td-foot{display:none;}
 .td-acts{display:flex; gap:var(--sp-2); flex-wrap:wrap; margin-top:var(--sp-4);}
 .td-btn{display:inline-flex; align-items:center; gap:var(--sp-2); height:36px; padding:0 var(--sp-4); border-radius:999px; background:var(--fill); color:#fff; font-size:var(--fs-13); font-weight:700; white-space:nowrap; transition:background var(--fast) var(--ease), transform var(--fast) var(--ease);}
 .td-btn:hover{background:var(--fill2);} .td-btn:active{transform:scale(.97);}
-.td-btn.pri{background:#fff; color:#17171a;} .td-btn.pri:hover{background:#eceae6;}
+.td-btn.pri{background:#fff; color:#17171a;} .td-btn.pri:hover{background:#e9eaee;}
 .td-btn .wic{width:15px; height:15px; stroke-width:2.4;}
 /* 날씨 아이콘 색 — 밝은 바탕 기준, 오늘 카드(검은 판) 안에서는 밝게 */
 .wx-su{fill:#f5a623;} .wx-sr{stroke:#f5a623;} .wx-cl{fill:#c5c9d3;} .wx-cd{fill:#9aa1b0;} .wx-fg{stroke:#9aa1b0;} .wx-rn{stroke:#2f7df0;} .wx-sn{fill:#7fb0f5;}
@@ -290,7 +297,7 @@ body:not(.is-master) .td-foot{display:none;}
 .tile:hover{filter:brightness(.97);}
 /* 폴더 타일은 순서대로 옅은 색 면을 돌려 쓴다 (비공개는 회색) */
 .tile:nth-child(4n+1){background:#d6f5ea; color:#0c5f4a;} .tile:nth-child(4n+2){background:#ffe1d2; color:#8a3a14;} .tile:nth-child(4n+3){background:#e6e0ff; color:#3d2f9e;} .tile:nth-child(4n){background:#dbe8ff; color:#1c4a9a;}
-.tile.priv{background:#eeede8; color:#55555c;}
+.tile.priv{background:#ecedf1; color:#55555c;}
 .tile .wic{width:22px; height:22px; stroke:currentColor;}
 .tile .n{font-size:var(--fs-15); font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .tile .c{font-size:var(--fs-12); color:inherit; opacity:.7; font-weight:700; margin-top:2px;}
@@ -307,7 +314,7 @@ body:not(.is-master) .td-foot{display:none;}
 /* ── 왼쪽 줄: 로고 · 탭 · (맨 아래) 아바타. 좁은 화면에서는 아래에 띄운 탭 바가 된다 ── */
 #app{padding-left:var(--rail);}
 #aside{position:fixed; z-index:60; left:0; top:0; bottom:0; width:var(--rail); display:flex; flex-direction:column; align-items:center; gap:var(--sp-2);
-  padding:calc(var(--sp-4) + env(safe-area-inset-top,0px)) 0 88px; background:#fbfaf7; border-right:1px solid var(--hair); overflow-y:auto; scrollbar-width:none;}
+  padding:calc(var(--sp-4) + env(safe-area-inset-top,0px)) 0 88px; background:#f9fafc; border-right:1px solid var(--hair); overflow-y:auto; scrollbar-width:none;}
 #aside::-webkit-scrollbar{display:none;}
 #aside .s-label,#aside #tree,#aside #stor{display:none;}
 .rlogo{display:grid; place-items:center; flex-shrink:0; width:40px; height:40px; margin-bottom:var(--sp-3); border-radius:var(--r-12); background:var(--hero); color:#fff; cursor:pointer;}
@@ -339,7 +346,7 @@ body:not(.is-master) .td-foot{display:none;}
 .tic{display:grid; place-items:center; flex-shrink:0; width:28px; height:28px; border-radius:var(--r-8); background:var(--fill); color:var(--sub);}
 .tic .wic{width:16px; height:16px;}
 .tic.all{background:var(--hero); color:#fff;}
-.tic.c1{background:#d6f5ea; color:#0c5f4a;} .tic.c2{background:#ffe1d2; color:#8a3a14;} .tic.c3{background:#e6e0ff; color:#3d2f9e;} .tic.c4{background:#dbe8ff; color:#1c4a9a;} .tic.lk{background:#eeede8; color:#55555c;}
+.tic.c1{background:#d6f5ea; color:#0c5f4a;} .tic.c2{background:#ffe1d2; color:#8a3a14;} .tic.c3{background:#e6e0ff; color:#3d2f9e;} .tic.c4{background:#dbe8ff; color:#1c4a9a;} .tic.lk{background:#ecedf1; color:#55555c;}
 .tr .tn{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .tr .tc{flex-shrink:0; font-size:var(--fs-12); font-weight:700; color:var(--sub2);} .tr.on .tc{color:var(--tint);}
 .dmain{position:relative; min-height:320px; padding:var(--sp-5); border-radius:var(--r-24);}
@@ -376,7 +383,7 @@ body:not(.is-master) .td-foot{display:none;}
 .dic{display:grid; place-items:center; flex-shrink:0; width:36px; height:36px; border-radius:var(--r-12); background:var(--soft); color:var(--tint);}
 .dic .wic{width:18px; height:18px;}
 .dic.lk{background:#dbe8ff; color:#1f5fc0;} .dic.fl{background:var(--fill); color:var(--sub);} .dic.tx{background:#d6f5ea; color:#0c7a5d;}
-.dic.c1{background:#d6f5ea; color:#0c5f4a;} .dic.c2{background:#ffe1d2; color:#8a3a14;} .dic.c3{background:#e6e0ff; color:#3d2f9e;} .dic.c4{background:#dbe8ff; color:#1c4a9a;} .dic.pv{background:#eeede8; color:#55555c;}
+.dic.c1{background:#d6f5ea; color:#0c5f4a;} .dic.c2{background:#ffe1d2; color:#8a3a14;} .dic.c3{background:#e6e0ff; color:#3d2f9e;} .dic.c4{background:#dbe8ff; color:#1c4a9a;} .dic.pv{background:#ecedf1; color:#55555c;}
 .dmn{flex:1; min-width:0;}
 .dnm{font-size:var(--fs-15); font-weight:700; letter-spacing:-.01em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .dnm .pin{display:inline-flex; vertical-align:-2px; margin-right:4px; color:var(--tint);} .dnm .pin .wic,.dnm>.wic{width:14px; height:14px;}
@@ -778,6 +785,7 @@ header.loading::after{content:""; position:fixed; z-index:70; left:0; top:0; hei
 </style>
 </head>
 <body>
+<div id="topedge" aria-hidden="true"></div>
 <!-- 브랜드 그라디언트 defs -->
 <!-- 게이트 -->
 <div id="gate">
@@ -1049,7 +1057,7 @@ window.addEventListener("scroll",()=>{
   if(!PUB_ID)return;
   document.getElementById("gate").style.display="none";
   const wrap=document.createElement("div");
-  wrap.style.cssText="position:fixed;inset:0;z-index:500;background:#f4f3ef";
+  wrap.style.cssText="position:fixed;inset:0;z-index:500;background:#f1f2f6";
   wrap.innerHTML='<iframe id="pub-frame" style="width:100%;height:100%;border:none;background:#fff" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-modals"></iframe>';
   document.body.appendChild(wrap);
   armTop(document.getElementById("pub-frame"));
@@ -2046,9 +2054,9 @@ function fileCard(d){
   </body>`;
 }
 const V_SKEL='<style>body{padding:24px}i{display:block;height:12px;margin-bottom:16px;border-radius:6px;background:rgba(23,23,26,.09)}i:first-child{width:46%;height:24px;margin-bottom:24px}i:nth-child(2){width:88%}i:nth-child(3){width:72%}i:nth-child(4){width:80%}i:nth-child(5){width:54%}</style><body role="status" aria-label="불러오는 중"><i></i><i></i><i></i><i></i><i></i></body>';   /* 문서를 여는 동안 프레임에 놓는 스켈레톤 (제목 한 줄 + 본문 네 줄) */
-const V_BASE='<style>html{background:#f4f3ef}body{margin:0;color:#17171a;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Pretendard Variable",Pretendard,system-ui,sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all}</style>';   /* 뷰어 iframe 안 기본 문서: 허브와 같은 폰트·색 */
+const V_BASE='<style>html{background:#f1f2f6}body{margin:0;color:#17171a;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Pretendard Variable",Pretendard,system-ui,sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all}</style>';   /* 뷰어 iframe 안 기본 문서: 허브와 같은 폰트·색 */
 const V_SANDBOX="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-modals";
-const V_SCROLL='<style>html{color-scheme:light}::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:#f4f3ef}::-webkit-scrollbar-thumb{background:#cfcec8;border-radius:999px;border:2px solid #f4f3ef;background-clip:padding-box}::-webkit-scrollbar-thumb:hover{background:#b4b3ad;background-clip:padding-box}</style>';
+const V_SCROLL='<style>html{color-scheme:light}::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:#f1f2f6}::-webkit-scrollbar-thumb{background:#cdcfd6;border-radius:999px;border:2px solid #f1f2f6;background-clip:padding-box}::-webkit-scrollbar-thumb:hover{background:#b2b5bd;background-clip:padding-box}</style>';
 /* ================= 문서 공유 저장소 (HubDoc) =================
    허브에 올린 HTML 문서가 window.parent.HubDoc 으로 쓰는 창구 — 좋아요·체크·투표처럼 같이 봐야 하는 값을 문서마다 둔다.
    값은 hub/docdata/<문서ID> 아래에 저장되고, 같은 문서를 다시 올려(교체)도 그대로 남는다.
@@ -3324,8 +3332,9 @@ function hdSync(){
   if(typeof curView!=="undefined"&&curView==="docs"){ t.textContent="문서"; s.textContent=day; return; }
   const me=typeof ME!=="undefined"?ME:null, nm=me&&me.displayName?me.displayName.trim().split(/\s+/)[0]:"";
   t.textContent="안녕하세요"+(nm?", "+nm:"");
-  const bits=[]; if(HD.ev!=null)bits.push("이번 주 일정 "+HD.ev+"개"); if(HD.mail!=null)bits.push("안 읽은 메일 "+HD.mail+"통");
-  s.textContent=day+(bits.length?" · "+bits.join(", "):"");
+  const bits=[]; if(HD.ev!=null)bits.push("이번 주 일정 "+HD.ev+"개"); if(HD.mail!=null)bits.push("새 메일 "+HD.mail+"통");
+  s.textContent=day;   /* 첫 줄은 날짜, 둘째 줄은 일정·메일 */
+  if(bits.length){ s.appendChild(document.createElement("br")); s.appendChild(document.createTextNode(bits.join("·"))); }
 }
 function wgHero(){
   const el=$("hero-date"); if(el){ const n=new Date(); el.innerHTML=WD_FULL[n.getDay()]+",<br>"+(n.getMonth()+1)+"월 "+n.getDate()+"일"; }
