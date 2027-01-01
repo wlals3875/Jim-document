@@ -7,7 +7,8 @@
 if(hs.indexOf("id_token=")>-1){ c.add("authbusy"); if(hs.indexOf("state=pwa")>-1&&!sa)c.add("handoff"); }
 else if(localStorage.getItem("hub-login-at"))c.add("authwait");
 if(navigator.standalone===true&&!/[?&]p=/.test(location.search))c.add("iosapp");})();}catch(e){}</script>
-<meta name="theme-color" content="#f1f2f6">
+<meta name="theme-color" content="#f1f2f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0f14" media="(prefers-color-scheme: dark)">
 <title>JimStorage</title>
 <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAFFUlEQVR4AeybMWwURxiFx7biRIoQsOsqHZJPFFlsAQVSogi6KAVBqUgBUiRSpyGUVJSEJjVIkUgRqohQROlAUSJRALJxgy4SXSrbEKFIiSNyed/ezmXvvNztjGfs9Rpr3s3s7vz/vvd2Zu5uTp42Nf96vd7+Xq93TrguPBDWhaYUuMAJbnDcX1OWmWiAFC4I15XwuXBTuCAcEw4KTSlwgRPc4PgczsLCJIJjDVCCr5RgSSCxql1V4LxUaHgl8UoDFHREeKCoi8JuLxfRIhypErLJAHX8QB3vCQwpVa0oaLlXaBsSNGSAOuDSbfVgTqlqVUHT7ULjQNiQATr7jUBHVa0saEPjQNzAADnDgsdQGVxsaeNYoTWXlxugE7xdtGHBy0XVeGFhRPPgc8AXNYLa1iXXPK2nz6cm3jPbJnCSngtoZwqcntRz3PX1tZcmFMbdJ9K10xhwyif5b0/+Mfd//cvc/yUcfvzhTwPI7cPJI+YUBhx1DYRg98mGWV996Rpaqz+5MZeRVSvAv9NRDDjkEm/Fu8T49MXcrkaZT6xDzCEM4MNB7ZiunrztnMzNmBPvv2U++vjtYOgcnrXp8xEWehQMkvcbBzGg3/R4TdMZk6QzHpGvDpk//IbBWNujG3kUOBkw+jQga4mGrDsyweZjKth2jNrJgBgEdjpnIw1I0rDTapzJjTQAwiysHS2ILLIcx0JjDUDwvNaCJI07GhptACbExrYZsLK8YS5fWsvxyYe/m1Ag561vX3j7tC0GQPLypVWzsvx3Dm+2FYHk/O7mC+NrQnQDIAbJCu5BT2ECo8w1aVQDEA8xSypbeNNcuToXDJ+e32dT5/UtjYS84fAS1YAyD8heuZqabGE2GM6e25ebae/jM9KiGlB++pZk6BpDyzldp0FUA8rE3tXwLx83pR3VgKwkOtPQb4roMo+4BizOmv7cnyvfc1vbk24W1QAWKeDz9Pnqze4TmCRiK9ejGrAVYmy2drX7tKZd563kmRTbSAN4+pb46w0R60Sk2mkEJOnwV9PykwrJb33135DpxuZyMoBM5Q1L5imLFEaEAvmY+9wLdLQpQh0LzgaUNywhBVmMCAXykdcimXOmaENr1c7Zk3TGxH4qljn3SdLhaWevhaqdDeDG89qq6mhoJvphhOOQICdgL3Be9wmZuyqXlwEkgtyJ98L+KsRGKDlBksZ98mgA3gYQ3AZENYCvpmyKNNmoqAawD8ieABugTTUhqgFl0YyG8nFT2ttmQFMEj/KIakBW2hDx2bAcJVt1PLrGZI4bL1ENOFvatWXDcpRslSCXc0yrlaUNl5BNfTHg2aazgU7wNLLSKLALIotiCLDIYqyly+6Tbdesn2HA05qdvboxCsomeCWpEYR4dp9qdC13eYoBj8pnQrczzUl+D4Bg6NzkyzTCyO0hnvBHGHCXVmxA8Puf3jEg5K9DmEtuT/53MeCOZ7B3WKZREQreJPqBd6anpqb+UPuGsNfKjSlpZwQg/Gte9hhyzbkBcmJZ4q8Je6VcKzQP/l/A6MSXUv9QaHt5WGjNdeYjIG/1Xz5TFe2DkXLvdEEbGgc8hgyQM4915YxAR1WtKmg6U2gcCBsygLPq8LPqk0KbpgNaThbaJO3/sskALqnjY+G42m1YGFnwjksPo1uShkulAbaLglgYF3W8Gz8nwHmx0CAJ1WWsAYQowbLwudoHhPMCiRlSzCkd7mwp7g4XOMENjgfgLPD2XnSprv4DAAD//97CHPgAAAAGSURBVAMAXb1djKmYPUAAAAAASUVORK5CYII=">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
@@ -25,6 +26,7 @@ if(navigator.standalone===true&&!/[?&]p=/.test(location.search))c.add("iosapp");
    장식 원칙: 그라데이션·발광·유리 번짐을 쓰지 않는다. 면은 바탕·카드·내부 박스(--fill)·호버(--fill2) 네 단계
    ═══════════════════════════════════════════════════════════ */
 :root{
+  color-scheme:light;   /* 어두운 화면 값은 맨 아래 "다크 모드" 블록에 */
   /* 색 */
   --ink:#17171a; --sub:#5f5f67; --sub2:#77777e;
   --tint:#5046e5; --soft:#eceaff;
@@ -787,6 +789,54 @@ header.loading::after{content:""; position:fixed; z-index:70; left:0; top:0; hei
 @keyframes sheetIn{from{opacity:0; transform:translateY(24px);} to{opacity:1; transform:none;}}
 @media(prefers-reduced-motion:reduce){ *,*::before,*::after{animation:none !important; transition:none !important;} }   /* 진행 줄과 버튼 스피너는 ::after 라서 함께 적는다 — 멈춘 줄과 멈춘 고리로 남는다 */
 @media(prefers-reduced-transparency:reduce){ #aside,header{-webkit-backdrop-filter:none; backdrop-filter:none; background:var(--bg);} }
+/* ================= 다크 모드 =================
+   기기의 화면 모드 설정을 따라 자동으로 바뀐다(prefers-color-scheme). 기본은 색 토큰만 바꾸는 것이고, 색을 직접 적은 규칙은 아래에서 짝을 맞춘다.
+   새 규칙에 색을 직접 적으면 여기에도 어두운 짝을 넣는다. 문서는 문서마다 따로 디자인한 파일이라 그대로 밝게 보인다 */
+@media(prefers-color-scheme:dark){
+  :root{
+    color-scheme:dark;
+    --ink:#f2f2f5; --sub:#a9abb5; --sub2:#8b8d98;
+    --tint:#7067f6; --soft:#24214d;
+    --red:#ff6b5e; --sat:#6ea8ff; --gold:#e3b354;
+    --fill:rgba(255,255,255,.06); --fill2:rgba(255,255,255,.11); --hair:rgba(255,255,255,.09); --hair2:rgba(255,255,255,.18);
+    --bg:#0d0f14; --card:#171a21; --hero:#222734; --sheet:#1d212a;
+    --pop:0 2px 6px rgba(0,0,0,.4), 0 16px 48px rgba(0,0,0,.55);
+  }
+  a{color:#a39dff;}
+  ::selection{background:rgba(112,103,246,.4);}
+  /* 라이트에서 검은 면이던 것: 오늘 카드는 바탕보다 한 단계 밝은 면에 테두리, 로고와 켜진 항목은 인디고, 로그인 버튼은 밝게 뒤집는다 */
+  .tcard{border-color:var(--hair2);}
+  .rlogo,.tic.all{background:var(--tint);}
+  @media(min-width:901px){ .s-item.on{background:var(--tint);} }   /* 좁은 화면 탭 바의 켜진 탭은 토큰(--soft, --tint)대로 */
+  .gbtn{background:var(--ink); color:var(--bg);} .gbtn:hover{background:#d9dae0;}
+  /* 이름표·프로필 */
+  .role{background:color-mix(in srgb,var(--bc) 22%,var(--card)); color:color-mix(in srgb,var(--bc) 62%,#fff);}
+  header .who{--who-bg:#11141a;}
+  header .who .role{color:color-mix(in srgb,var(--bc) 62%,#fff);}
+  /* 파스텔 블록: 채도를 낮춘 짙은 면에 밝은 글씨 */
+  .wb-mint,.tile:nth-child(4n+1),.tic.c1,.dic.c1,.dic.tx{background:#12342b; color:#7fdcbb;}
+  .wb-peach,.tile:nth-child(4n+2),.tic.c2,.dic.c2{background:#3b2418; color:#ffb491;}
+  .tile:nth-child(4n+3),.tic.c3,.dic.c3{background:#29255a; color:#b8b1ff;}
+  .wb-blue,.tile:nth-child(4n),.tic.c4,.dic.c4,.dic.lk{background:#172b4d; color:#93bdff;}
+  .wb-yellow{background:#382e10; color:#efcb62;}
+  .wb-pink{background:#3e1f29; color:#ff9db3;}
+  .tile.priv,.tic.lk,.dic.pv{background:rgba(255,255,255,.08); color:#a9abb5;}
+  .gr.g1{background:rgba(110,168,255,.16); color:#93bdff;} .gr.g2{background:rgba(63,201,143,.16); color:#6fd3a4;}
+  .gr.g3{background:rgba(240,176,96,.16); color:#f0b060;} .gr.g4{background:rgba(255,107,94,.16); color:#ff8f85;}
+  /* 왼쪽 줄·탭 바·떠 있는 것 */
+  #aside{background:#11141a;}
+  @media(max-width:900px){ #aside{background:rgba(29,33,42,.88); box-shadow:0 8px 28px rgba(0,0,0,.5);} }
+  #toast{background:rgba(52,56,68,.97); box-shadow:0 8px 24px rgba(0,0,0,.5);}
+  .modal-bg{background:rgba(0,0,0,.6);} #rside-bg{background:rgba(0,0,0,.5);}
+  .drop.over{background:rgba(36,33,77,.92);}
+  .qpop{background:var(--sheet);}   /* 카드 위에 뜨는 창이라 카드보다 한 단계 밝게 */
+  .tsel button.on{background:rgba(255,255,255,.16); box-shadow:0 1px 2px rgba(0,0,0,.4);}   /* 고른 칸이 바닥보다 밝게 */
+  /* 포커스 고리와 빨간 버튼 면: 어두운 바탕에서 묻히지 않게 조금 진하게 */
+  input:focus-visible,select:focus-visible,textarea:focus-visible,.qadd:focus-within,.gbw:focus-within,.hsearch:focus-within{box-shadow:0 0 0 3px rgba(112,103,246,.35);}
+  .rbtn.warn,.mbtn.warn,.mbtn.danger{background:rgba(255,107,94,.14);}
+  .rbtn.warn:hover,.mbtn.warn:hover,.mbtn.danger:hover,.c-del:hover,.menu button.warn:hover{background:rgba(255,107,94,.22);}
+  #viewer.loading .v-frame{background:var(--bg);}   /* 문서가 뜨기 전 잠깐 흰 면이 번쩍이지 않게. 다 뜨면 문서 뒤는 다시 흰색 */
+}
 </style>
 </head>
 <body>
@@ -1062,7 +1112,7 @@ window.addEventListener("scroll",()=>{
   if(!PUB_ID)return;
   document.getElementById("gate").style.display="none";
   const wrap=document.createElement("div");
-  wrap.style.cssText="position:fixed;inset:0;z-index:500;background:#f1f2f6";
+  wrap.style.cssText="position:fixed;inset:0;z-index:500;background:var(--bg)";
   wrap.innerHTML='<iframe id="pub-frame" style="width:100%;height:100%;border:none;background:#fff" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-modals"></iframe>';
   document.body.appendChild(wrap);
   armTop(document.getElementById("pub-frame"));
@@ -2054,12 +2104,12 @@ function fileCard(d){
   return V_SCROLL+V_BASE+`<body style="height:100vh;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box">
     <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="#9a9aa3" stroke-width="1.6" stroke-linejoin="round"><path d="M6 3h8l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M14 3v4h4"/></svg>
     <div style="font-size:17px;font-weight:700;max-width:82%;word-break:break-all">${flagify(esc(d.name))}<style>.femoji{width:1.1em;height:1.1em;vertical-align:-2px}</style></div>
-    <div style="font-size:13px;color:#5f5f67">${esc((d.ext||"파일").toUpperCase())} · 미리보기를 지원하지 않는 형식이에요</div>
-    <div style="font-size:13px;color:#77777e">상단 <b style="color:#5046e5">다운로드</b> 버튼으로 받아서 열어보세요</div>
+    <div style="font-size:13px;color:var(--vs)">${esc((d.ext||"파일").toUpperCase())} · 미리보기를 지원하지 않는 형식이에요</div>
+    <div style="font-size:13px;color:var(--vs2)">상단 <b style="color:var(--vt)">다운로드</b> 버튼으로 받아서 열어보세요</div>
   </body>`;
 }
-const V_SKEL='<style>body{padding:24px}i{display:block;height:12px;margin-bottom:16px;border-radius:6px;background:rgba(23,23,26,.09)}i:first-child{width:46%;height:24px;margin-bottom:24px}i:nth-child(2){width:88%}i:nth-child(3){width:72%}i:nth-child(4){width:80%}i:nth-child(5){width:54%}</style><body role="status" aria-label="불러오는 중"><i></i><i></i><i></i><i></i><i></i></body>';   /* 문서를 여는 동안 프레임에 놓는 스켈레톤 (제목 한 줄 + 본문 네 줄) */
-const V_BASE='<style>html{background:#f1f2f6}body{margin:0;color:#17171a;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Pretendard Variable",Pretendard,system-ui,sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all}</style>';   /* 뷰어 iframe 안 기본 문서: 허브와 같은 폰트·색 */
+const V_SKEL='<style>body{padding:24px}i{display:block;height:12px;margin-bottom:16px;border-radius:6px;background:var(--vf)}i:first-child{width:46%;height:24px;margin-bottom:24px}i:nth-child(2){width:88%}i:nth-child(3){width:72%}i:nth-child(4){width:80%}i:nth-child(5){width:54%}</style><body role="status" aria-label="불러오는 중"><i></i><i></i><i></i><i></i><i></i></body>';   /* 문서를 여는 동안 프레임에 놓는 스켈레톤 (제목 한 줄 + 본문 네 줄) */
+const V_BASE='<style>html{background:#f1f2f6;--vs:#5f5f67;--vs2:#77777e;--vt:#5046e5;--vf:rgba(23,23,26,.09)}body{margin:0;color:#17171a;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Pretendard Variable",Pretendard,system-ui,sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all}@media(prefers-color-scheme:dark){html{color-scheme:dark;background:#0d0f14;--vs:#a9abb5;--vs2:#8b8d98;--vt:#a39dff;--vf:rgba(255,255,255,.1)}body{color:#f2f2f5}::-webkit-scrollbar-track{background:#0d0f14}::-webkit-scrollbar-thumb{background:#3a3f4b;border-color:#0d0f14}::-webkit-scrollbar-thumb:hover{background:#4a505e}}</style>';   /* 뷰어 iframe 안 기본 문서: 허브와 같은 폰트·색. 허브가 만든 화면이라 다크 모드도 따라간다(V_SCROLL 뒤에 붙여야 스크롤바 색이 덮인다) */
 const V_SANDBOX="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-modals";
 const V_SCROLL='<style>html{color-scheme:light}::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:#f1f2f6}::-webkit-scrollbar-thumb{background:#cdcfd6;border-radius:999px;border:2px solid #f1f2f6;background-clip:padding-box}::-webkit-scrollbar-thumb:hover{background:#b2b5bd;background-clip:padding-box}</style>';
 /* ================= 문서 공유 저장소 (HubDoc) =================
@@ -2192,7 +2242,7 @@ async function openDoc(did,scope){
   };
   let content="";
   try{ content=(await db.ref(`hub/${scope}/contents/${did}`).get()).val()||""; }
-  catch(e){ if(curDoc===did){ $("viewer").classList.remove("loading"); $("v-frame").srcdoc=V_BASE+"<p style='margin:0;padding:24px;font-size:13px;color:#5f5f67'>문서를 불러오지 못했어요</p>"; } return; }
+  catch(e){ if(curDoc===did){ $("viewer").classList.remove("loading"); $("v-frame").srcdoc=V_BASE+"<p style='margin:0;padding:24px;font-size:13px;color:var(--vs)'>문서를 불러오지 못했어요</p>"; } return; }
   if(curDoc!==did)return;   /* 불러오는 사이 다른 문서를 열었으면 그리지 않는다 (공유 저장소가 엉뚱한 문서에 붙지 않게) */
   renderDoc(d,content);
   { const fr=$("v-frame"), done=()=>{ if(curDoc===did)$("viewer").classList.remove("loading"); };   /* 큰 문서는 프레임이 그리는 데도 시간이 걸린다 */
@@ -3205,11 +3255,11 @@ async function openMoneyDetail(){
         if(nowIdx>=0&&i>=nowIdx)dash+=(dash?" ":"")+pt;
       });
       let s="";
-      if(solid)s+='<polyline points="'+solid+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
-      if(dash&&dash.indexOf(" ")>0)s+='<polyline points="'+dash+'" fill="none" stroke="'+color+'" stroke-width="2" stroke-dasharray="3 5" opacity=".55"/>';
+      if(solid)s+='<polyline points="'+solid+'" fill="none" style="stroke:'+color+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
+      if(dash&&dash.indexOf(" ")>0)s+='<polyline points="'+dash+'" fill="none" style="stroke:'+color+'" stroke-width="2" stroke-dasharray="3 5" opacity=".55"/>';
       pts.forEach((p,i)=>{
         const v=getv(p); if(v==null)return;
-        s+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="3.2" fill="'+color+'"'+(nowIdx>=0&&i>nowIdx?' opacity=".55"':"")+'><title>'+p.k+" · "+Math.round(v).toLocaleString()+'원</title></circle>';
+        s+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="3.2" style="fill:'+color+'"'+(nowIdx>=0&&i>nowIdx?' opacity=".55"':"")+'><title>'+p.k+" · "+Math.round(v).toLocaleString()+'원</title></circle>';
       });
       return s;
     }
@@ -3217,13 +3267,13 @@ async function openMoneyDetail(){
     for(let i=0;i<=3;i++){
       const v=min+(max-min)*i/3, y=Y(v).toFixed(1);
       sv+='<line x1="'+PL+'" y1="'+y+'" x2="'+(W-PR)+'" y2="'+y+'" style="stroke:var(--hair)" stroke-width="1"/>'
-        +'<text x="'+(PL-7)+'" y="'+(+y+3.5)+'" text-anchor="end" font-size="11" fill="#77777e">'+(Math.round(v/10000))+'만</text>';
+        +'<text x="'+(PL-7)+'" y="'+(+y+3.5)+'" text-anchor="end" font-size="11" style="fill:var(--sub2)">'+(Math.round(v/10000))+'만</text>';
     }
     pts.forEach((p,i)=>{
       if(trendYear==="all"&&pts.length>8&&i%2!==0)return;
-      sv+='<text x="'+X(i).toFixed(1)+'" y="'+(H-9)+'" text-anchor="middle" font-size="11"'+(p.c===SHEET.mc?' font-weight="bold" fill="#5046e5"':' fill="#77777e"')+'>'+parseInt(p.k.split(".")[1])+'월</text>';
+      sv+='<text x="'+X(i).toFixed(1)+'" y="'+(H-9)+'" text-anchor="middle" font-size="11"'+(p.c===SHEET.mc?' font-weight="bold" style="fill:var(--tint)"':' style="fill:var(--sub2)"')+'>'+parseInt(p.k.split(".")[1])+'월</text>';
     });
-    sv+=line(p=>p.cap,"#5046e5")+line(p=>p.sp,"#d93025")+line(p=>p.sav,"#b7791f")+'</svg>';
+    sv+=line(p=>p.cap,"var(--tint)")+line(p=>p.sp,"var(--red)")+line(p=>p.sav,"var(--gold)")+'</svg>';
     sv+='<div class="lg"><span><i class="c1"></i>쓸 수 있는 돈</span><span><i class="c2"></i>쓴 돈</span><span><i class="c3"></i>저축</span>'
       +'<span class="dim">점선은 미래(계획)</span></div>';
     return sv;
@@ -3490,10 +3540,10 @@ function wxChart(hrs,isToday){
   const ys=v=>112-(v-tmin)/rg*56;
   const line=hrs.map((x,i)=>(i?"L":"M")+xs(i).toFixed(1)+" "+ys(x.t).toFixed(1)).join(" ");
   const area=line+" L"+xs(n-1).toFixed(1)+" 124 L"+xs(0).toFixed(1)+" 124 Z";
-  let g='<defs><linearGradient id="wxa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5046e5" stop-opacity=".2"/><stop offset="1" stop-color="#5046e5" stop-opacity="0"/></linearGradient></defs>';
-  hrs.forEach((x,i)=>{ const hgt=Math.round((x.pp||0)/100*26); if(hgt>0)g+='<rect x="'+(xs(i)-6).toFixed(1)+'" y="'+(158-hgt)+'" width="12" height="'+hgt+'" rx="3" fill="#2563eb" opacity=".3"/>'; });
-  g+='<path d="'+area+'" fill="url(#wxa)"/><path d="'+line+'" fill="none" stroke="#5046e5" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>';
-  if(isToday){ const hr=new Date().getHours(); if(hr<n){ const cx=xs(hr); g+='<line x1="'+cx+'" y1="30" x2="'+cx+'" y2="160" stroke="rgba(23,23,26,.22)" stroke-dasharray="3 4"/><circle cx="'+cx+'" cy="'+ys(hrs[hr].t)+'" r="4.5" fill="#fff" stroke="#5046e5" stroke-width="2"/>'; } }
+  let g='<defs><linearGradient id="wxa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--tint)" stop-opacity=".2"/><stop offset="1" style="stop-color:var(--tint)" stop-opacity="0"/></linearGradient></defs>';
+  hrs.forEach((x,i)=>{ const hgt=Math.round((x.pp||0)/100*26); if(hgt>0)g+='<rect x="'+(xs(i)-6).toFixed(1)+'" y="'+(158-hgt)+'" width="12" height="'+hgt+'" rx="3" style="fill:var(--sat)" opacity=".3"/>'; });
+  g+='<path d="'+area+'" fill="url(#wxa)"/><path d="'+line+'" fill="none" style="stroke:var(--tint)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>';
+  if(isToday){ const hr=new Date().getHours(); if(hr<n){ const cx=xs(hr); g+='<line x1="'+cx+'" y1="30" x2="'+cx+'" y2="160" style="stroke:var(--ink)" stroke-opacity=".22" stroke-dasharray="3 4"/><circle cx="'+cx+'" cy="'+ys(hrs[hr].t)+'" r="4.5" style="fill:var(--sheet);stroke:var(--tint)" stroke-width="2"/>'; } }
   hrs.forEach((x,i)=>{ if(i%3)return; const cx=xs(i);
     g+='<svg x="'+(cx-11)+'" y="2" width="22" height="22" viewBox="0 0 32 32">'+wxIconBody(x.c)+'</svg>'
       +'<text x="'+cx+'" y="'+(ys(x.t)-10).toFixed(1)+'" text-anchor="middle" class="wxc-t">'+Math.round(x.t)+'°</text>'
