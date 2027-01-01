@@ -38,7 +38,7 @@ if(navigator.standalone===true&&!/[?&]p=/.test(location.search))c.add("iosapp");
   --r-8:8px; --r-12:12px; --r-16:16px; --r-24:24px; --r-26:26px;
   --m-x:32px;   /* 모달 닫기 버튼 지름 — .m-head 오른쪽 여백 계산에 사용 */
   --rail:76px;  /* 넓은 화면 왼쪽 줄 폭 */
-  --edge:12px;  /* 아이폰 홈 화면 앱 맨 위 띠가 상태 표시줄 아래로 더 내려오는 높이 (10px 이하면 iOS가 띠로 보지 않는다) */
+  --edge:40px;  /* 아이폰 홈 화면 앱: 맨 위에서 윗줄을 iOS 흐림 구간(상태 표시줄 아래 40pt쯤) 밑으로 내려 두는 여유 */
   --ease:cubic-bezier(.32,.72,0,1); --fast:.18s; --base:.26s; --sheet-t:.32s;
 }
 *{box-sizing:border-box; margin:0; padding:0;}
@@ -97,11 +97,16 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none; bo
 
 /* ── 윗줄: 인사말 · 검색 · 상태 (시안 C) ── */
 header{position:relative; padding-top:env(safe-area-inset-top,0);}   /* z-index를 주면 쌓임 맥락이 생겨, 왼쪽 줄 아래에 고정한 아바타가 줄 배경 뒤로 숨는다 */
-/* 아이폰 홈 화면 앱: iOS가 상태 표시줄 아래 40pt쯤에 흐림을 입혀 윗줄 글씨가 번져 보인다.
-   맨 위에 화면 폭을 다 채운 불투명 고정 띠가 있으면 흐림 대신 단색으로 바뀐다. 띠를 못 찾을 수 있어 pointer-events:none 은 주지 않는다 */
+/* 아이폰 홈 화면 앱: iOS가 상태 표시줄 아래 40pt쯤에 흐림을 입힌다. 스크롤한 내용이 상태 표시줄 밑으로 흐려지며 지나가는 효과라 그대로 두고,
+   맨 위에서는 윗줄 글씨가 그 구간에 걸려 번지지 않게 --edge 만큼 내려 둔다 */
+html.iosapp header{padding-top:calc(env(safe-area-inset-top,0px) + var(--edge));}
+html.iosapp .rside.open{padding-top:calc(var(--sp-5) + env(safe-area-inset-top,0px) + var(--edge));}
+html.iosapp .gate-refresh{top:calc(var(--sp-4) + env(safe-area-inset-top,0px) + var(--edge));}
+@media(min-width:901px){ html.iosapp #aside{padding-top:calc(var(--sp-4) + env(safe-area-inset-top,0px) + var(--edge));} }
+/* 문서 뷰어는 윗줄이 고정이라 늘 번진다. 뷰어가 열린 동안만 맨 위에 불투명 띠를 둔다: 화면 폭을 다 채운 10px 초과의 불투명 고정 띠가 있으면 iOS가 흐림 대신 단색을 쓴다.
+   띠를 못 찾을 수 있어 pointer-events:none 은 주지 않는다. 띠는 뷰어 뒤에 오는 형제여야 한다 */
 #topedge{display:none;}
-html.iosapp #topedge{display:block; position:fixed; z-index:1000; left:0; right:0; top:0; height:calc(env(safe-area-inset-top,0px) + var(--edge)); background:var(--bg);}
-html.iosapp header.loading::after{top:calc(env(safe-area-inset-top,0px) + var(--edge));}   /* 진행 줄은 띠 바로 아래로 */
+html.iosapp #viewer:not(.hidden) ~ #topedge{display:block; position:fixed; z-index:1000; left:0; right:0; top:0; height:calc(env(safe-area-inset-top,0px) + var(--sp-3)); background:var(--bg);}
 header .hbar{max-width:1400px; margin:0 auto; padding:var(--sp-6) var(--sp-6) var(--sp-5); display:flex; align-items:center; gap:var(--sp-3);}
 .greet{min-width:0; margin-right:auto;}
 .greet h1{font-size:var(--fs-28); font-weight:800; letter-spacing:-.03em; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
@@ -785,7 +790,6 @@ header.loading::after{content:""; position:fixed; z-index:70; left:0; top:0; hei
 </style>
 </head>
 <body>
-<div id="topedge" aria-hidden="true"></div>
 <!-- 브랜드 그라디언트 defs -->
 <!-- 게이트 -->
 <div id="gate">
@@ -975,6 +979,7 @@ header.loading::after{content:""; position:fixed; z-index:70; left:0; top:0; hei
   <p class="qp-tip">내용과 금액을 적으면 분류를 골라 줍니다. 할부는 "노트북 120만 6개월", 환불은 "옷 환불 13700"처럼 적습니다.</p>
 </div>
 
+<div id="topedge" aria-hidden="true"></div>
 <div id="toast"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
